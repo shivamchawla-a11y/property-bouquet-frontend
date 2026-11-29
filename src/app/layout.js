@@ -8,7 +8,7 @@ import {
   Montserrat,
 } from "next/font/google";
 
-import ConditionalTimedLeadPopup from "@/components/common/ConditionalTimedLeadPopup";
+// import ConditionalTimedLeadPopup from "@/components/common/ConditionalTimedLeadPopup";
 
 // ============================================================
 // GOOGLE FONTS
@@ -240,7 +240,7 @@ export default function RootLayout({ children }) {
             CONDITIONAL TIMED LEAD POPUP
         ================================================== */}
 
-        <ConditionalTimedLeadPopup />
+        {/* <ConditionalTimedLeadPopup /> */}
 
         {/* ==================================================
             GLOBAL TOASTER
