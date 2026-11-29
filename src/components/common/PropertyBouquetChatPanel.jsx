@@ -999,7 +999,7 @@ export default function PropertyBouquetChatPanel({ onClose }) {
           </button>
         </div>
         <div className="absolute bottom-0 left-8 right-8 h-px bg-gradient-to-r from-transparent via-[#D9B875]/75 to-transparent" />
-      </header>
+      </header> 
 
       <div
         ref={scrollAreaRef}
