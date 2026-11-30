@@ -6943,7 +6943,7 @@ else {
                       QUESTION
                   ================================================= */}
 
-                  <summary className="list-none cursor-pointer px-5 sm:px-6 md:px-7 py-5 md:py-6 flex items-center justify-between gap-4 select-none">
+                  <summary className="list-none cursor-pointer px-5 sm:px-6 md:px-7 py-5 md:py-6 flex items-center justify-between gap-4 select-text">
 
                     <div className="flex items-center gap-4 md:gap-5 min-w-0">
 
