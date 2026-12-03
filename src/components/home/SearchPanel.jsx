@@ -1037,11 +1037,11 @@ useEffect(() => {
           relative
           z-[200]
           w-full
-          max-w-[1380px]
+          max-w-[1040px]
           mx-auto
-          px-4
-          sm:px-5
-          lg:px-6
+          px-3
+          sm:px-4
+          lg:px-5
           xl:px-0
         "
       >
@@ -1050,11 +1050,11 @@ useEffect(() => {
             relative
             z-[200]
             w-full
-            rounded-[22px]
+            rounded-[18px]
             border
             border-[#e7dfd2]
             bg-[#fffdfa]
-            shadow-[0_18px_55px_rgba(15,59,46,0.14)]
+            shadow-[0_12px_38px_rgba(15,59,46,0.13)]
           "
         >
           {/* SEARCH INPUT ROW */}
@@ -1063,32 +1063,32 @@ useEffect(() => {
             className="
               relative
               z-[3000]
-              px-3
-              sm:px-4
-              lg:px-5
-              pt-3
-              lg:pt-4
+              px-2.5
+              sm:px-3
+              lg:px-4
+              pt-2.5
+              lg:pt-3
             "
           >
             <div
               className="
                 relative
                 flex
-                h-[52px]
-                lg:h-[54px]
+                h-[46px]
+                lg:h-[48px]
                 items-center
-                rounded-[13px]
+                rounded-[11px]
                 border
                 border-[#e8e2d8]
                 bg-[#f8f5ef]
-                px-4
-                lg:px-5
+                px-3.5
+                lg:px-4
               "
             >
               <Search
-                size={18}
+                size={16}
                 strokeWidth={1.8}
-                className="mr-3 shrink-0 text-[#b08a4b]"
+                className="mr-2.5 shrink-0 text-[#b08a4b]"
               />
 
               <input
@@ -1123,8 +1123,8 @@ useEffect(() => {
                   flex-1
                   bg-transparent
                   outline-none
-                  text-[13px]
-                  lg:text-[14px]
+                  text-[12px]
+                  lg:text-[13px]
                   font-medium
                   text-[#17342d]
                   placeholder:text-[#17342d]/40
@@ -1149,7 +1149,7 @@ useEffect(() => {
                     : "Search using your voice"
                 }
                 className={`
-                  relative ml-2 flex h-9 w-9 shrink-0
+                  relative ml-2 flex h-8 w-8 shrink-0
                   items-center justify-center rounded-xl
                   border transition-colors duration-200
                   ${
@@ -1176,9 +1176,9 @@ useEffect(() => {
                 )}
 
                 {isListening ? (
-                  <MicOff size={17} />
+                  <MicOff size={15} />
                 ) : (
-                  <Mic size={17} />
+                  <Mic size={15} />
                 )}
               </motion.button>
 
@@ -1271,7 +1271,7 @@ useEffect(() => {
                       className="
                         absolute
                         right-0
-                        top-[40px]
+                        top-[36px]
                         z-[999999]
                         w-[280px]
                         rounded-[14px]
@@ -1337,7 +1337,7 @@ useEffect(() => {
                       absolute
                       left-3
                       right-3
-                      top-[68px]
+                      top-[60px]
                       z-[99999]
                       overflow-hidden
                       rounded-[16px]
@@ -1349,7 +1349,7 @@ useEffect(() => {
                       sm:right-4
                       lg:left-5
                       lg:right-5
-                      lg:top-[72px]
+                      lg:top-[64px]
                     "
                   >
                     {suggestions.map((suggestion) => (
@@ -1450,7 +1450,7 @@ useEffect(() => {
                       absolute
                       left-3
                       right-3
-                      top-[68px]
+                      top-[60px]
                       z-[99999]
                       rounded-[16px]
                       border
@@ -1463,7 +1463,7 @@ useEffect(() => {
                       sm:right-4
                       lg:left-5
                       lg:right-5
-                      lg:top-[72px]
+                      lg:top-[64px]
                     "
                   >
                     <p className="text-[12px] font-semibold text-[#17342d]">
@@ -1484,12 +1484,12 @@ useEffect(() => {
             className="
               relative
               z-[1000]
-              px-3
-              pb-3
-              pt-3
-              sm:px-4
-              lg:px-5
-              lg:pb-4
+              px-2.5
+              pb-2
+              pt-2
+              sm:px-3
+              lg:px-4
+              lg:pb-2.5
             "
           >
             <div
@@ -1499,11 +1499,14 @@ useEffect(() => {
                 grid
                 w-full
                 overflow-visible
-                rounded-[15px]
+                rounded-[13px]
                 border
                 border-[#e8e0d4]
                 bg-white
-                lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_132px]
+                lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_112px]
+                lg:[&>div]:min-h-[58px]
+                lg:[&>div>*]:min-h-[58px]
+                lg:[&>div>*]:h-full
               "
             >
               {/* PROPERTY TYPE */}
@@ -1629,7 +1632,7 @@ useEffect(() => {
                 onClick={handleSearch}
                 className="
                   relative
-                  min-h-[58px]
+                  min-h-[50px]
                   overflow-hidden
                   rounded-b-[14px]
                   bg-[#0f3b2e]
@@ -1641,7 +1644,7 @@ useEffect(() => {
                   text-white
                   transition-all
                   hover:bg-[#173f34]
-                  lg:min-h-[70px]
+                  lg:min-h-[58px]
                   lg:rounded-bl-none
                   lg:rounded-r-[14px]
                 "
@@ -1679,27 +1682,27 @@ useEffect(() => {
               flex
               items-center
               justify-center
-              gap-2
-              px-4
-              pb-3
+              gap-1.5
+              px-3
+              pb-2
               text-center
             "
           >
             <Building2
-              size={12}
+              size={11}
               strokeWidth={1.5}
               className="shrink-0 text-[#b08a4b]"
             />
 
             <span
               className="
-                text-[9px]
+                text-[8px]
                 font-medium
                 uppercase
-                tracking-[2px]
+                tracking-[1.5px]
                 text-[#17342d]/50
-                sm:text-[10px]
-                sm:tracking-[3px]
+                sm:text-[9px]
+                sm:tracking-[2px]
               "
             >
               Explore Luxury. Invest With Confidence.

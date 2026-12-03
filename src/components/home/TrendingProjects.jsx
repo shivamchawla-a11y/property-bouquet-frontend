@@ -97,6 +97,48 @@ function getPrice(item) {
 }
 
 // ============================================================
+// DEVELOPER BRANDING
+// Uses the same logo resolution order as PropertyPreview.
+// ============================================================
+
+function getDeveloperInfo(item) {
+  const coreDetails = item?.coreDetails || {};
+  const developerData = item?.developerData || {};
+  const developerRef = coreDetails?.developerRef;
+
+  const populatedDeveloper =
+    developerRef && typeof developerRef === "object"
+      ? developerRef
+      : null;
+
+  const name =
+    coreDetails?.developerName ||
+    developerData?.developer?.name ||
+    populatedDeveloper?.name ||
+    "";
+
+  const rawLogo =
+    coreDetails?.developerLogo ||
+    developerData?.developer?.logo ||
+    populatedDeveloper?.logo ||
+    "";
+
+  const logo =
+    typeof rawLogo === "string"
+      ? rawLogo.trim()
+      : rawLogo?.url ||
+        rawLogo?.secure_url ||
+        rawLogo?.src ||
+        rawLogo?.Location ||
+        "";
+
+  return {
+    name: typeof name === "string" ? name.trim() : "",
+    logo: typeof logo === "string" ? logo.trim() : "",
+  };
+}
+
+// ============================================================
 // PROPERTY IMAGE
 // ============================================================
 
@@ -145,19 +187,19 @@ function TrendingSkeleton() {
       aria-hidden="true"
       className="min-w-0 flex-[0_0_100%] pl-2 md:flex-[0_0_50%] xl:flex-[0_0_33.3333%]"
     >
-      <div className="h-full overflow-hidden rounded-[24px] border border-white/10 bg-white">
-        <div className="h-[160px] animate-pulse bg-[#eae5dc]" />
+      <div className="h-full overflow-hidden rounded-[22px] border border-white/10 bg-white">
+        <div className="h-[155px] animate-pulse bg-[#eae5dc]" />
 
         <div className="h-[2px] bg-[#d4af68]" />
 
-        <div className="space-y-4 p-5">
-          <div className="h-6 w-4/5 animate-pulse rounded bg-[#eeeae3]" />
+        <div className="space-y-3 p-4">
+          <div className="h-5 w-4/5 animate-pulse rounded bg-[#eeeae3]" />
           <div className="h-4 w-3/5 animate-pulse rounded bg-[#f0ede7]" />
           <div className="h-4 w-2/3 animate-pulse rounded bg-[#f0ede7]" />
 
           <div className="mt-5 border-t border-[#ece7df] pt-4">
             <div className="mb-3 h-3 w-1/3 animate-pulse rounded bg-[#f0ede7]" />
-            <div className="h-7 w-1/2 animate-pulse rounded bg-[#eeeae3]" />
+            <div className="h-6 w-1/2 animate-pulse rounded bg-[#eeeae3]" />
           </div>
 
           <div className="border-t border-[#ece7df] pt-4">
@@ -176,6 +218,7 @@ function TrendingSkeleton() {
 function TrendingPropertyCard({ item }) {
   const title = item?.coreDetails?.title || "Trending Property";
   const image = item?.media?.heroImageUrl;
+  const developer = getDeveloperInfo(item);
   const configuration = item?.unitConfigurations?.[0];
 
   return (
@@ -185,26 +228,49 @@ function TrendingPropertyCard({ item }) {
       aria-label={`Explore ${title}`}
       className="block min-w-0 flex-[0_0_100%] pl-2 md:flex-[0_0_50%] xl:flex-[0_0_33.3333%]"
     >
-      <article className="group flex h-full flex-col overflow-hidden rounded-[24px] border border-[#ebe5da] bg-white shadow-[0_10px_32px_rgba(0,0,0,0.045)] transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-[0_20px_45px_rgba(0,0,0,0.12)]">
+      <article className="group flex h-full flex-col overflow-hidden rounded-[22px] border border-[#e8e1d5] bg-white shadow-[0_8px_28px_rgba(25,35,27,0.055)] transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-[#d8c69f] hover:shadow-[0_20px_46px_rgba(25,35,27,0.12)]">
 
         {/* IMAGE */}
-        <div className="relative h-[160px] overflow-hidden bg-[#eee9df]">
+        <div className="relative h-[155px] shrink-0 overflow-hidden bg-[#eee9df]">
           <TrendingPropertyImage src={image} alt={title} />
 
           <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
 
-          <span className="absolute left-4 top-4 inline-flex items-center gap-2 rounded-full bg-[#c89948] px-4 py-2 text-[10px] font-semibold tracking-[1.5px] text-white">
-            <Star size={10} fill="currentColor" />
-            TRENDING
-          </span>
+          {/* DEVELOPER LOGO — same treatment as Featured cards */}
+          {developer.logo && (
+            <div
+              className="absolute left-3 top-3 z-10 flex h-[42px] min-w-[68px] max-w-[min(160px,calc(100%-24px))] items-center justify-center rounded-[10px] border border-[#E8E2D7] bg-white/95 px-2.5 py-2 shadow-[0_5px_16px_rgba(0,0,0,0.14)] backdrop-blur-md transition-transform duration-300 group-hover:-translate-y-0.5"
+              aria-label={developer.name ? `Developer: ${developer.name}` : "Developer logo"}
+              title={developer.name || "Developer"}
+              data-developer-logo-badge
+            >
+              <img
+                src={developer.logo}
+                alt={developer.name ? `${developer.name} logo` : "Developer logo"}
+                loading="lazy"
+                decoding="async"
+                draggable="false"
+                onLoad={(event) => {
+                  const img = event.currentTarget;
+                  const ratio = img.naturalWidth / img.naturalHeight;
+                  if (ratio < 1.5) img.style.transform = "scale(1.12)";
+                  if (ratio > 4) img.style.transform = "scale(0.92)";
+                }}
+                onError={(event) => {
+                  event.currentTarget.closest("[data-developer-logo-badge]")?.remove();
+                }}
+                className="max-h-[26px] max-w-[120px] object-contain"
+              />
+            </div>
+          )}
         </div>
 
         {/* GOLD LINE */}
         <div className="h-[2px] bg-gradient-to-r from-[#c9a64b] via-[#e3c97d] to-[#c9a64b]" />
 
         {/* CONTENT */}
-        <div className="flex flex-1 flex-col p-5">
-          <h3 className="line-clamp-2 font-heading text-[22px] leading-tight text-[#171717] xl:text-[24px]">
+        <div className="flex flex-1 flex-col p-4">
+          <h3 className="line-clamp-2 font-heading text-[19px] leading-[1.2] tracking-[-0.3px] text-[#171717] xl:text-[20px]">
             {title}
           </h3>
 
@@ -212,35 +278,35 @@ function TrendingPropertyCard({ item }) {
           <div className="mt-2 flex items-start gap-2 text-black/60">
             <MapPin size={15} className="mt-[2px] shrink-0" />
 
-            <span className="line-clamp-2 text-[13px] leading-snug">
+            <span className="line-clamp-2 text-[12px] leading-snug">
               {getLocationName(item)}
             </span>
           </div>
 
           {/* TRENDING LABEL */}
-          <div className="mt-3 flex items-center gap-2 text-[#bf8b37]">
-            <Star size={13} fill="currentColor" />
+          <div className="mt-2 flex items-center gap-1.5 text-[#bf8b37]">
+            <Star size={12} fill="currentColor" />
 
-            <span className="text-[12px] font-medium">
+            <span className="text-[11px] font-medium">
               Trending Investment Opportunity
             </span>
           </div>
 
           {/* DETAILS */}
-          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-black/65">
-            <span className="text-[13px]">
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-black/65">
+            <span className="text-[12px]">
               {configuration?.bedrooms
                 ? `${configuration.bedrooms} Beds`
                 : "Luxury"}
             </span>
 
-            <span className="text-[13px]">
+            <span className="text-[12px]">
               {configuration?.bathrooms
                 ? `${configuration.bathrooms} Baths`
                 : "Residence"}
             </span>
 
-            <span className="text-[13px]">
+            <span className="text-[12px]">
               {configuration?.area
                 ? `${configuration.area} Sq.Ft.`
                 : "Premium"}
@@ -248,27 +314,27 @@ function TrendingPropertyCard({ item }) {
           </div>
 
           {/* DIVIDER */}
-          <div className="mt-4 border-t border-[#ece7df]" />
+          <div className="mt-3 border-t border-[#ece7df]" />
 
           {/* PRICE */}
-          <div className="mt-3">
-            <p className="mb-2 text-[11px] uppercase tracking-[1px] text-black/45">
+          <div className="mt-2">
+            <p className="mb-1.5 text-[10px] uppercase tracking-[1px] text-black/45">
               {item?.coreDetails?.priceOnRequest ? "Price" : "Starting Price"}
             </p>
 
-            <p className="text-[24px] font-bold leading-tight text-[#111]">
+            <p className="text-[21px] font-bold leading-tight tracking-[-0.4px] text-[#111]">
               {getPrice(item)}
             </p>
           </div>
 
           {/* CTA */}
-          <div className="mt-4 flex items-center justify-between border-t border-[#ece7df] pt-4">
-            <span className="text-[12px] font-semibold uppercase tracking-[1.5px] text-[#bf8b37]">
+          <div className="mt-3 flex items-center justify-between border-t border-[#ece7df] pt-3">
+            <span className="text-[11px] font-semibold uppercase tracking-[1.4px] text-[#bf8b37]">
               Explore Investment
             </span>
 
             <ArrowRight
-              size={18}
+              size={16}
               className="text-[#bf8b37] transition-transform duration-300 group-hover:translate-x-1"
             />
           </div>
@@ -395,7 +461,7 @@ export default function TrendingProjects() {
 
   return (
     <section
-      className="relative overflow-hidden bg-[#071312] py-12 md:py-16"
+      className="relative overflow-hidden bg-[#071312] py-10 md:py-12"
       aria-labelledby="trending-projects-heading"
     >
       {/* LIGHTWEIGHT GOLD TEXTURE */}
@@ -409,13 +475,13 @@ export default function TrendingProjects() {
 
           {/* LEFT */}
           <div className="pt-2 lg:pt-4">
-            <p className="mb-5 font-body text-[11px] font-semibold uppercase tracking-[2.5px] text-white/55">
+            <p className="mb-4 font-body text-[10px] font-semibold uppercase tracking-[2.5px] text-white/55">
               Trending Investments
             </p>
 
             <h2
               id="trending-projects-heading"
-              className="font-heading text-[36px] leading-[1.12] text-white md:text-[42px]"
+              className="font-heading text-[32px] leading-[1.12] text-white md:text-[38px]"
             >
               High Demand.
               <br />
@@ -425,7 +491,7 @@ export default function TrendingProjects() {
             <Link
               href="/properties"
               prefetch={false}
-              className="group mt-8 inline-flex items-center gap-3 font-body text-[13px] font-semibold tracking-[1px] text-[#d6a454]"
+              className="group mt-6 inline-flex items-center gap-2.5 font-body text-[12px] font-semibold tracking-[1px] text-[#d6a454]"
             >
               VIEW ALL INVESTMENTS
 
@@ -440,23 +506,23 @@ export default function TrendingProjects() {
           <div className="min-w-0">
 
             {/* ARROWS */}
-            <div className="mb-5 flex justify-end gap-3">
+            <div className="mb-4 flex justify-end gap-2.5">
               <button
                 type="button"
                 onClick={handlePrev}
                 aria-label="Previous trending investments"
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-black transition-colors hover:bg-[#c89948] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c89948] md:h-11 md:w-11"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-black transition-colors hover:bg-[#c89948] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c89948] md:h-10 md:w-10"
               >
-                <ChevronLeft size={18} />
+                <ChevronLeft size={16} />
               </button>
 
               <button
                 type="button"
                 onClick={handleNext}
                 aria-label="Next trending investments"
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-black transition-colors hover:bg-[#c89948] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c89948] md:h-11 md:w-11"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-black transition-colors hover:bg-[#c89948] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c89948] md:h-10 md:w-10"
               >
-                <ChevronRight size={18} />
+                <ChevronRight size={16} />
               </button>
             </div>
 

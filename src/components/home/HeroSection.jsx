@@ -525,11 +525,11 @@ export default function HeroSection({
 
       <div
         className="
-          group relative h-[365px] w-full overflow-hidden bg-[#102c23]
-          sm:h-[400px]
-          md:h-[440px]
-          lg:h-[465px]
-          xl:h-[485px]
+          group relative h-[325px] w-full overflow-hidden bg-[#102c23]
+          sm:h-[350px]
+          md:h-[385px]
+          lg:h-[410px]
+          xl:h-[430px]
         "
       >
 
@@ -573,7 +573,7 @@ export default function HeroSection({
 
         {/* PROPERTY INFORMATION */}
 
-        <div className="relative mx-auto flex h-full w-full max-w-[1600px] items-end px-5 pb-[65px] sm:px-8 sm:pb-[70px] md:px-10 md:pb-[73px] lg:px-12 lg:pb-[76px] xl:px-16">
+        <div className="relative mx-auto flex h-full w-full max-w-[1600px] items-end px-5 pb-[56px] sm:px-8 sm:pb-[60px] md:px-10 md:pb-[64px] lg:px-12 lg:pb-[66px] xl:px-16">
 
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
@@ -603,7 +603,7 @@ export default function HeroSection({
               className="relative z-10 w-full max-w-[760px]"
             >
 
-              <div className="mb-3 flex items-center gap-2">
+              <div className="mb-2.5 flex items-center gap-2">
 
                 <span className="flex h-7 w-7 items-center justify-center rounded-full border border-[#d4af67]/55 bg-[#d4af67]/10 text-[#e5c47e]">
                   <Sparkles size={14} strokeWidth={1.7} />
@@ -623,11 +623,11 @@ export default function HeroSection({
                 </p>
               )}
 
-              <h1 className="max-w-[720px] font-serif text-[28px] font-medium leading-[1.08] tracking-[-0.5px] text-white drop-shadow sm:text-[34px] md:text-[39px] lg:text-[43px] xl:text-[47px]">
+              <h1 className="max-w-[720px] font-serif text-[26px] font-medium leading-[1.08] tracking-[-0.5px] text-white drop-shadow sm:text-[31px] md:text-[36px] lg:text-[39px] xl:text-[42px]">
                 {title}
               </h1>
 
-              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 sm:mt-4">
+              <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-2 sm:mt-3">
 
                 {price && (
                   <p className="text-[12px] font-medium text-white sm:text-[14px]">
@@ -660,7 +660,7 @@ export default function HeroSection({
 
               </div>
 
-              <div className="mt-4 sm:mt-5">
+              <div className="mt-3 sm:mt-4">
 
                 <Link
                   href={propertyHref}
@@ -670,7 +670,7 @@ export default function HeroSection({
                   onFocus={() => setPaused(true)}
                   onBlur={() => setPaused(false)}
                   className="
-                    inline-flex min-h-[38px] items-center gap-2.5
+                    inline-flex min-h-[36px] items-center gap-2.5
                     rounded-full border border-[#e5c47e]/70
                     bg-[#d4af67] px-4 py-2.5
                     text-[10px] font-bold tracking-[0.2px] text-[#142c22]
@@ -735,7 +735,7 @@ export default function HeroSection({
         {/* CAROUSEL INDICATORS */}
 
         {properties.length > 1 && (
-          <div className="absolute bottom-[47px] right-5 z-20 flex items-center gap-1.5 sm:bottom-[52px] sm:right-8 md:right-10">
+          <div className="absolute bottom-[39px] right-5 z-20 flex items-center gap-1.5 sm:bottom-[43px] sm:right-8 md:right-10">
 
             {properties.map((property, index) => (
               <button
@@ -777,21 +777,21 @@ export default function HeroSection({
           SEARCH PANEL
       ================================================= */}
 
-      <div className="relative z-30 mx-auto -mt-[31px] w-full max-w-[1420px] px-4 sm:-mt-[34px] sm:px-6 lg:-mt-[37px] lg:px-8 xl:px-10">
+      <div className="relative z-30 mx-auto -mt-[42px] w-full max-w-[1060px] px-4 sm:-mt-[46px] sm:px-6 lg:-mt-[50px] lg:px-8 xl:px-10">
 
         <div
           className="
-            rounded-[17px]
+            rounded-[16px]
             border border-[#e7decd]
             bg-[#fffefa]
-            p-[5px]
-            shadow-[0_12px_32px_rgba(24,46,36,0.12)]
-            sm:rounded-[20px]
-            sm:p-[6px]
+            p-[4px]
+            shadow-[0_10px_28px_rgba(24,46,36,0.12)]
+            sm:rounded-[18px]
+            sm:p-[5px]
           "
         >
 
-          <div className="rounded-[13px] sm:rounded-[16px]">
+          <div className="rounded-[12px] sm:rounded-[14px]">
             <SearchPanel />
           </div>
 
@@ -801,7 +801,7 @@ export default function HeroSection({
 
       {/* SPACING */}
 
-      <div className="h-5 sm:h-7 lg:h-8" />
+      <div className="h-3 sm:h-4 lg:h-5" />
 
     </section>
   );

@@ -2339,7 +2339,7 @@ const locationModal =
       <header
         className={`fixed top-0 left-0 w-full z-[999] transition-all duration-500 ${
           lightNavbar
-            ? "bg-[#0b0b0b]/90 backdrop-blur-xl border-b border-white/10"
+            ? "bg-[#0b0b0b]/95 backdrop-blur-xl border-b border-white/10"
             : "bg-transparent"
         }`}
       >
@@ -2490,13 +2490,15 @@ const locationModal =
                           className="
                             flex
                             items-center
-                            text-white/85
-                            hover:text-[#d6aa53]
-                            transition
+                            text-white
+                            hover:text-[#e7c477]
+                            transition-colors duration-200
                             text-[10px]
-                            xl:text-[11px]
-                            font-medium
-                            tracking-[0.08em]
+                            xl:text-[12px]
+                            2xl:text-[13px]
+                            font-semibold
+                            tracking-[0.045em]
+                            drop-shadow-[0_1px_5px_rgba(0,0,0,0.85)]
                             pl-2.5
                           "
                         >
@@ -2520,13 +2522,14 @@ const locationModal =
                             }
                             className="
                               px-1
-                              text-white/85
-                              hover:text-[#d6aa53]
+                              text-white
+                              drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)]
+                              hover:text-[#e7c477]
                             "
                           >
                             <ChevronDown
                               size={
-                                13
+                                14
                               }
                               className={`transition duration-300 ${
                                 active ===
