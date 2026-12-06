@@ -150,11 +150,9 @@ export default function AddProperty() {
 
     aboutTitleLine1: "A Vision That",
 
-    aboutTitleLine2: "Transcends the Ordinary",
 
     description: "",
 
-    aboutParagraph2: "",
 
     aboutImageUrl: "",
 
@@ -4291,23 +4289,8 @@ const formatIndianPrice = (value) => {
         }
       />
 
-      {/* ABOUT TITLE LINE 2 */}
-      <input
-        className="input mb-4"
-        placeholder="About Title Line 2"
-        value={form.overview.aboutTitleLine2 || ""}
-        onChange={(e) =>
-          setForm((prev) => ({
-            ...prev,
-            overview: {
-              ...prev.overview,
-              aboutTitleLine2: e.target.value,
-            },
-          }))
-        }
-      />
 
-      {/* ABOUT DESCRIPTION */}
+{/* ABOUT DESCRIPTION */}
 <div className="mb-4">
   <RichTextEditor
     value={form.overview.description || ""}
@@ -4327,21 +4310,8 @@ const formatIndianPrice = (value) => {
   </p>
 )}
 
-      {/* SECOND PARAGRAPH */}
-      {/* <textarea
-        className="input min-h-[120px] mb-4"
-        placeholder="Second Paragraph"
-        value={form.overview.aboutParagraph2 || ""}
-        onChange={(e) =>
-          handleChange(
-            "overview",
-            "aboutParagraph2",
-            e.target.value
-          )
-        }
-      /> */}
 
-      {/* ================= ABOUT IMAGE ================= */}
+{/* ================= ABOUT IMAGE ================= */}
 <div className="mt-6">
   <label className="block text-white font-semibold mb-3">
     About Section Image
