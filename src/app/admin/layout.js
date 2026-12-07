@@ -235,9 +235,9 @@ export default function AdminLayout({ children }) {
 
       {/* ================= SIDEBAR ================= */}
       <aside
-        className={`${
+        className={`hidden md:flex ${
           collapsed ? "w-20" : "w-72"
-        } bg-[#0f3b2e] text-white flex flex-col transition-all duration-300 h-screen overflow-y-auto border-r border-white/10`}
+        } bg-[#0f3b2e] text-white flex-col transition-all duration-300 h-screen overflow-y-auto border-r border-white/10`}
       >
 
         {/* ================= TOP ================= */}
@@ -358,7 +358,7 @@ export default function AdminLayout({ children }) {
       <div className="flex-1 flex flex-col overflow-hidden">
 
         {/* ================= CONTENT ================= */}
-        <main className="flex-1 overflow-auto p-6 bg-[#f7f9f8]">
+        <main className="flex-1 min-w-0 overflow-auto p-0 md:p-6 bg-[#f7f9f8]">
           {children}
         </main>
 

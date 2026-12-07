@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import * as XLSX from "xlsx";
 import { formatDistanceToNow } from "date-fns";
+import Link from "next/link";
 import {
+  LayoutDashboard,
   Users,
   Phone,
   MessageCircle,
@@ -384,7 +386,7 @@ export default function LeadsPage() {
   const inputClass = "h-10 w-full rounded-xl border border-[#dce5e0] bg-white px-3 text-sm text-[#263a32] outline-none transition placeholder:text-[#9aa8a1] focus:border-[#0b6b48] focus:ring-4 focus:ring-[#0b6b48]/10";
 
   return (
-    <div className="min-h-screen bg-[#f5f7f6] px-4 py-4 text-[#172b24] md:px-6 md:py-5 xl:px-7">
+    <div className="min-h-screen bg-[#f5f7f6] px-4 py-4 pb-24 text-[#172b24] md:px-6 md:py-5 md:pb-5 xl:px-7">
       <div className="mx-auto max-w-[1800px] space-y-4">
         {/* COMPACT PAGE HEADER */}
         <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -587,7 +589,8 @@ export default function LeadsPage() {
             </label>
           </div>
 
-          {/* LEADS TABLE */}
+          {/* DESKTOP LEADS TABLE - retained exactly for desktop */}
+          <div className="hidden md:block">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[1240px] table-auto text-left">
               <thead className="sticky top-0 z-10 border-b border-[#e8eeea] bg-[#f7faf8]">
@@ -846,6 +849,235 @@ export default function LeadsPage() {
               </tbody>
             </table>
           </div>
+          </div>
+
+          {/* MOBILE LEAD CARDS */}
+          <div className="divide-y divide-[#edf1ee] md:hidden">
+            {paginatedLeads.length > 0 ? (
+              paginatedLeads.map((lead) => {
+                const busy = updatingLeadIds.includes(String(lead._id));
+                const received = formatReceived(lead.createdAt);
+                const isRecentLead = isRecentlyReceived(lead.createdAt);
+                const latestNote = getLatestNote(lead.notes);
+                const whatsappNumber = getWhatsAppNumber(lead.phone);
+                const crmStatus = getLeadratStatus(lead);
+                const crmTone = {
+                  "Pending Review": "border-amber-200 bg-amber-50 text-amber-700",
+                  Sending: "border-blue-200 bg-blue-50 text-blue-700",
+                  Sent: "border-emerald-200 bg-emerald-50 text-emerald-700",
+                  Rejected: "border-rose-200 bg-rose-50 text-rose-700",
+                  Failed: "border-rose-200 bg-rose-50 text-rose-700",
+                  "Needs Verification": "border-orange-200 bg-orange-50 text-orange-700",
+                };
+
+                return (
+                  <article
+                    key={lead._id}
+                    className={`p-4 ${isRecentLead ? "bg-[#f1f8f3]" : "bg-white"}`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="break-words text-sm font-extrabold text-[#173b2c]">
+                            {lead.name || "Unnamed lead"}
+                          </h3>
+                          {isRecentLead && (
+                            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#c6e4d0] bg-[#e5f4e9] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[#176640]">
+                              <span className="h-1.5 w-1.5 rounded-full bg-[#159455]" /> JUST IN
+                            </span>
+                          )}
+                        </div>
+                        {lead.phone ? (
+                          <a href={`tel:${lead.phone}`} className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-bold text-[#405b4d]">
+                            <Phone size={13} /> {lead.phone}
+                          </a>
+                        ) : (
+                          <p className="mt-1.5 text-xs text-gray-400">No phone provided</p>
+                        )}
+                        <p className="mt-1 break-all text-[10px] text-[#7d8d83]">{lead.email || "No email provided"}</p>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <span className="inline-flex rounded-lg border border-[#dce7e0] bg-white px-2 py-1 text-[10px] font-semibold text-[#597067]">
+                          {received.relative}
+                        </span>
+                        <p className="mt-1 text-[9px] text-[#98a39c]">{received.exact}</p>
+                      </div>
+                    </div>
+
+                    <div className="mt-3 rounded-xl border border-[#e8eeea] bg-white/80 p-3">
+                      <p className="text-[9px] font-bold uppercase tracking-wider text-[#92a098]">Enquiry</p>
+                      <p className="mt-1 break-words text-xs font-semibold leading-5 text-[#3c5046]">
+                        {lead.property || "General Enquiry"}
+                      </p>
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        <span className={`inline-flex rounded-lg border px-2 py-1 text-[9px] font-semibold ${leadTypeStyle(lead.leadType)}`}>
+                          {lead.leadType || "General"}
+                        </span>
+                        <span className="inline-flex rounded-lg border border-gray-200 bg-gray-50 px-2 py-1 text-[9px] font-semibold text-gray-600">
+                          {lead.source || "Website"}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="mt-3 grid grid-cols-[1fr_1fr] gap-2">
+                      <div>
+                        <label className="mb-1 block text-[9px] font-bold uppercase tracking-wider text-[#92a098]">Lead status</label>
+                        <select
+                          aria-label={`Change status for ${lead.name || "lead"}`}
+                          value={lead.status || "New"}
+                          disabled={busy}
+                          onChange={(event) => updateLead(lead._id, { status: event.target.value })}
+                          className={`h-10 w-full rounded-lg border px-2 text-xs font-bold outline-none disabled:opacity-60 ${statusStyle(lead.status || "New")}`}
+                        >
+                          {STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-[9px] font-bold uppercase tracking-wider text-[#92a098]">Leadrat status</label>
+                        <div className="flex min-h-10 items-center">
+                          <span className={`inline-flex max-w-full rounded-lg border px-2 py-1.5 text-[10px] font-bold ${crmTone[crmStatus] || crmTone["Pending Review"]}`}>
+                            {crmStatus}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      {crmStatus === "Pending Review" && (
+                        <>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => handleLeadratAction(lead, "push-to-leadrat")}
+                            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0b5d3b] px-3 text-[10px] font-bold text-white disabled:opacity-50"
+                          >
+                            <CheckCircle2 size={13} /> Push to Leadrat
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => handleLeadratAction(lead, "reject-from-leadrat")}
+                            className="h-9 rounded-lg border border-rose-200 px-3 text-[10px] font-bold text-rose-600 disabled:opacity-50"
+                          >
+                            Reject
+                          </button>
+                        </>
+                      )}
+                      {crmStatus === "Failed" && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handleLeadratAction(lead, "push-to-leadrat")}
+                          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 text-[10px] font-bold text-rose-700 disabled:opacity-50"
+                        >
+                          <RefreshCw size={12} /> Retry push
+                        </button>
+                      )}
+                      {crmStatus === "Rejected" && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handleLeadratAction(lead, "undo-rejection")}
+                          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#cbded2] bg-white px-3 text-[10px] font-bold text-[#176640] disabled:opacity-50"
+                        >
+                          <RotateCcw size={12} /> Undo rejection
+                        </button>
+                      )}
+                      {crmStatus === "Sending" && <span className="text-[10px] font-semibold text-blue-600">Sending to Leadrat…</span>}
+                      {crmStatus === "Sent" && lead.leadratSyncedAt && <span className="text-[10px] text-[#829087]">Sent {formatReceived(lead.leadratSyncedAt).relative}</span>}
+                    </div>
+                    {(crmStatus === "Failed" || crmStatus === "Needs Verification") && lead.leadratLastError && (
+                      <p className="mt-2 rounded-lg bg-rose-50 p-2 text-[10px] leading-4 text-rose-700">{lead.leadratLastError}</p>
+                    )}
+                    {crmStatus === "Needs Verification" && (
+                      <p className="mt-1 text-[10px] font-semibold text-orange-700">Check Leadrat before retrying.</p>
+                    )}
+                    {crmStatus === "Rejected" && (
+                      <p className="mt-1 text-[10px] text-[#829087]">Undo returns the lead to Pending Review. It is not sent automatically.</p>
+                    )}
+
+                    <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[#edf1ee] pt-3">
+                      {lead.phone && (
+                        <a href={`tel:${lead.phone}`} aria-label={`Call ${lead.name || "lead"}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#eaf4ed] px-3 text-[10px] font-bold text-[#137342]">
+                          <Phone size={14} /> Call
+                        </a>
+                      )}
+                      {whatsappNumber && (
+                        <a href={`https://wa.me/${whatsappNumber}`} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${lead.name || "lead"}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#e8f8ed] px-3 text-[10px] font-bold text-[#169b50]">
+                          <MessageCircle size={14} /> WhatsApp
+                        </a>
+                      )}
+                      {lead.email && (
+                        <a href={`mailto:${lead.email}`} aria-label={`Email ${lead.name || "lead"}`} className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-[#edf3fb] text-[#3c70ad]">
+                          <Mail size={14} />
+                        </a>
+                      )}
+                      {lead.leadType === "ROI Calculator" && (
+                        <button type="button" onClick={() => setRoiModal(lead)} aria-label="View ROI details" className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#f1edfb] px-3 text-[10px] font-bold text-[#7251b4]">
+                          <BarChart3 size={14} /> ROI details
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="mt-3 rounded-xl border border-dashed border-[#dce5e0] p-3">
+                      {editingNoteId === lead._id ? (
+                        <div className="space-y-2">
+                          <label className="block text-[9px] font-bold uppercase tracking-wider text-[#92a098]">Lead note</label>
+                          <textarea
+                            value={noteValue}
+                            onChange={(event) => setNoteValue(event.target.value)}
+                            rows={3}
+                            autoFocus
+                            className="w-full resize-y rounded-lg border border-[#d5e1da] bg-white px-3 py-2 text-xs text-[#263a32] outline-none focus:border-[#0b6b48] focus:ring-2 focus:ring-[#0b6b48]/10"
+                            placeholder="Add call outcome or next discussion point…"
+                          />
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={async () => {
+                                const saved = await updateLead(lead._id, { notes: noteValue || "" });
+                                if (saved) {
+                                  setEditingNoteId(null);
+                                  setNoteValue("");
+                                }
+                              }}
+                              className="rounded-lg bg-[#0b5d3b] px-3 py-2 text-[10px] font-bold text-white disabled:opacity-50"
+                            >{busy ? "Saving…" : "Save note"}</button>
+                            <button
+                              type="button"
+                              onClick={() => { setEditingNoteId(null); setNoteValue(""); }}
+                              className="rounded-lg border border-[#dce5e0] px-3 py-2 text-[10px] font-bold text-[#66786e]"
+                            >Cancel</button>
+                          </div>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => { setEditingNoteId(lead._id); setNoteValue(latestNote); }}
+                          className="block w-full text-left"
+                        >
+                          <span className="block text-[9px] font-bold uppercase tracking-wider text-[#92a098]">Latest note</span>
+                          {latestNote ? (
+                            <span className="mt-1 block break-words text-xs leading-5 text-[#65766d]">{latestNote}</span>
+                          ) : (
+                            <span className="mt-1 inline-flex rounded-lg border border-dashed border-[#cfddd4] px-2.5 py-1.5 text-[10px] font-semibold text-[#718278]">+ Add note</span>
+                          )}
+                        </button>
+                      )}
+                    </div>
+                  </article>
+                );
+              })
+            ) : (
+              <div className="px-5 py-12 text-center">
+                <Search size={22} className="mx-auto text-gray-300" />
+                <p className="mt-3 text-sm font-semibold text-[#3e5549]">No leads found</p>
+                <p className="mt-1 text-xs text-[#8b9890]">Try changing your search or filters.</p>
+                <button type="button" onClick={clearFilters} className="mt-3 text-xs font-semibold text-[#0b6b48]">Clear all filters</button>
+              </div>
+            )}
+          </div>
 
           {/* PAGINATION */}
           <div className="flex flex-col gap-3 border-t border-[#edf1ee] px-4 py-3 sm:flex-row sm:items-center sm:justify-between md:px-5">
@@ -875,6 +1107,20 @@ export default function LeadsPage() {
         </section>
       </div>
 
+
+      {/* MOBILE BOTTOM NAVIGATION */}
+      <nav className="fixed inset-x-0 bottom-0 z-[80] border-t border-[#e1e9e4] bg-white/95 px-6 pb-[max(10px,env(safe-area-inset-bottom))] pt-3 backdrop-blur md:hidden">
+        <div className="mx-auto flex max-w-md items-center justify-around">
+          <Link href="/admin" className="flex min-w-[90px] flex-col items-center gap-1 text-gray-400 transition hover:text-[#0f3b2e]">
+            <LayoutDashboard size={21} />
+            <span className="text-[10px] font-bold">Dashboard</span>
+          </Link>
+          <Link href="/admin/leads" aria-current="page" className="flex min-w-[90px] flex-col items-center gap-1 text-[#0f3b2e]">
+            <Users size={21} />
+            <span className="text-[10px] font-extrabold">Lead CRM</span>
+          </Link>
+        </div>
+      </nav>
 
       {/* ROI DETAILS MODAL */}
       {roiModal && <ROIModal lead={roiModal} onClose={() => setRoiModal(null)} formatCurrency={formatCurrency} />}

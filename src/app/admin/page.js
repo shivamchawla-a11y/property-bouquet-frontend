@@ -229,6 +229,254 @@ function RecentIncomingLeadsSection({ leads = [] }) {
   );
 }
 
+
+function MobileAdminDashboard({
+  currentUserName,
+  user,
+  isSuperAdmin,
+  stats = [],
+  recentIncomingLeads = [],
+  dashboardLoading,
+  dashboardError,
+  activities = [],
+}) {
+  const router = useRouter();
+
+  const getWhatsAppNumber = (phone) => {
+    let digits = String(phone ?? "").replace(/\D/g, "");
+    if (digits.startsWith("0")) digits = digits.replace(/^0+/, "");
+    if (digits.length === 10) digits = `91${digits}`;
+    return digits;
+  };
+
+  const formatDate = (value) => {
+    if (!value) return "Date unavailable";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "Date unavailable";
+    return date.toLocaleString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
+
+  const getStatusClass = (status) => {
+    if (status === "New") return "border-blue-200 bg-blue-50 text-blue-700";
+    if (status === "Interested") return "border-emerald-200 bg-emerald-50 text-emerald-700";
+    if (status === "Not Interested") return "border-rose-200 bg-rose-50 text-rose-700";
+    if (status === "Visit") return "border-amber-200 bg-amber-50 text-amber-700";
+    if (status === "Closed") return "border-violet-200 bg-violet-50 text-violet-700";
+    return "border-gray-200 bg-gray-50 text-gray-600";
+  };
+
+  return (
+    <div className="md:hidden min-h-screen bg-[#f5f7f5] pb-24 text-gray-800">
+      <header className="sticky top-0 z-30 border-b border-gray-200 bg-white/95 px-4 py-3 backdrop-blur">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white shadow-sm ring-1 ring-gray-100">
+              <img src="/logo.webp" alt="Property Bouquet" className="h-8 w-8 object-contain" />
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-extrabold text-[#0f3b2e]">Property Bouquet</p>
+              <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-gray-400">Admin workspace</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              localStorage.removeItem("token");
+              router.push("/login");
+            }}
+            className="shrink-0 rounded-xl border border-rose-100 bg-rose-50 px-3 py-2 text-[11px] font-bold text-rose-600"
+          >
+            Logout
+          </button>
+        </div>
+      </header>
+
+      <main className="space-y-5 px-4 py-5">
+        <section>
+          <p className="text-xs font-semibold text-gray-400">Welcome back,</p>
+          <h1 className="mt-1 break-words text-2xl font-extrabold tracking-tight text-[#0f3b2e]">
+            {currentUserName || "Admin"}
+          </h1>
+          <div className="mt-2 inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1">
+            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+            <span className="text-[10px] font-bold text-emerald-800">{user?.role || "Admin"} · Online</span>
+          </div>
+        </section>
+
+        {isSuperAdmin && (
+          <Link
+            href="/admin/leads"
+            className="flex items-center justify-between rounded-2xl bg-[#0f3b2e] p-4 text-white shadow-lg shadow-emerald-950/10 transition active:scale-[0.99]"
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10">
+                <MessageSquare size={21} />
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-extrabold">Open Lead CRM</p>
+                <p className="mt-1 text-[10px] text-white/65">Review and manage incoming enquiries</p>
+              </div>
+            </div>
+            <ChevronRight size={20} className="shrink-0" />
+          </Link>
+        )}
+
+        {dashboardLoading && (
+          <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white p-4 text-xs font-medium text-gray-500">
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#0f3b2e]/20 border-t-[#0f3b2e]" />
+            Loading dashboard data...
+          </div>
+        )}
+
+        {dashboardError && (
+          <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+            <p className="text-xs leading-5 text-amber-900">{dashboardError}</p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="mt-3 rounded-lg border border-amber-300 bg-white px-3 py-2 text-xs font-bold text-amber-900"
+            >
+              Retry dashboard
+            </button>
+          </div>
+        )}
+
+        <section>
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h2 className="text-sm font-extrabold text-[#0f3b2e]">Business overview</h2>
+            <span className="text-[10px] font-semibold text-gray-400">Live database</span>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            {stats.map((item, index) => {
+              const Icon = item.icon;
+              return (
+                <div key={item.type || index} className="min-w-0 rounded-2xl border border-gray-200 bg-white p-3.5 shadow-sm">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-[#0f3b2e]">
+                      <Icon size={18} />
+                    </div>
+                    <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                  </div>
+                  <p className="mt-3 text-2xl font-extrabold tabular-nums text-[#0f3b2e]">
+                    {Number(item.value || 0).toLocaleString("en-IN")}
+                  </p>
+                  <p className="mt-1 line-clamp-2 text-[10px] font-bold leading-4 text-gray-500">{item.title}</p>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {isSuperAdmin && (
+          <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+            <div className="flex items-center justify-between gap-3 border-b border-gray-100 p-4">
+              <div>
+                <h2 className="text-sm font-extrabold text-[#0f3b2e]">Incoming leads</h2>
+                <p className="mt-1 text-[10px] text-gray-400">Enquiries received in the last 24 hours</p>
+              </div>
+              <Link href="/admin/leads" className="shrink-0 text-xs font-extrabold text-[#0f3b2e]">View all →</Link>
+            </div>
+            {recentIncomingLeads.length > 0 ? (
+              <div className="divide-y divide-gray-100">
+                {recentIncomingLeads.slice(0, 5).map((lead) => {
+                  const phone = String(lead?.phone || "").trim();
+                  const whatsapp = getWhatsAppNumber(phone);
+                  return (
+                    <div key={lead?._id || `${phone}-${lead?.createdAt || "lead"}`} className="p-4">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-extrabold text-gray-800">{lead?.name || lead?.fullName || "Unnamed lead"}</p>
+                          <p className="mt-1 text-xs font-semibold text-gray-600">{phone || "No phone provided"}</p>
+                        </div>
+                        <span className={`shrink-0 rounded-md border px-2 py-1 text-[9px] font-bold ${getStatusClass(lead?.status || "New")}`}>
+                          {lead?.status || "New"}
+                        </span>
+                      </div>
+                      <p className="mt-2 truncate text-[11px] text-gray-500">{lead?.property || "General Enquiry"}</p>
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[10px] text-gray-400">{formatDate(lead?.createdAt)}</span>
+                        <div className="flex items-center gap-2">
+                          {phone && (
+                            <a href={`tel:${phone}`} aria-label={`Call ${lead?.name || "lead"}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 text-[11px] font-bold text-emerald-800">
+                              <Phone size={13} /> Call
+                            </a>
+                          )}
+                          {whatsapp && (
+                            <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${lead?.name || "lead"}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-green-200 bg-green-50 px-3 text-[11px] font-bold text-green-700">
+                              <MessageCircle size={13} /> WhatsApp
+                            </a>
+                          )}
+                          {lead?.email && (
+                            <a href={`mailto:${lead.email}`} aria-label={`Email ${lead?.name || "lead"}`} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 text-blue-700">
+                              <Mail size={14} />
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="px-4 py-8 text-center">
+                <MessageSquare size={24} className="mx-auto text-gray-300" />
+                <p className="mt-2 text-xs font-semibold text-gray-500">No new leads in the last 24 hours</p>
+                <p className="mt-1 text-[10px] text-gray-400">All enquiries remain available in Lead CRM.</p>
+              </div>
+            )}
+          </section>
+        )}
+
+        <section className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+          <div className="mb-4">
+            <h2 className="text-sm font-extrabold text-[#0f3b2e]">Recent activity</h2>
+            <p className="mt-1 text-[10px] text-gray-400">Latest updates across your workspace</p>
+          </div>
+          {activities.length > 0 ? (
+            <div className="space-y-4">
+              {activities.slice(0, 5).map((activity, index) => {
+                const Icon = activity.type === "lead" ? MessageSquare : activity.type === "property" ? Building2 : Activity;
+                return (
+                  <div key={`${activity.type || "activity"}-${index}`} className="flex items-start gap-3">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-[#0f3b2e]"><Icon size={15} /></div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-bold leading-5 text-gray-800">{activity.title}</p>
+                      <p className="mt-0.5 truncate text-[10px] text-gray-500">{activity.subtitle}</p>
+                      <p className="mt-1 text-[9px] text-gray-400">{formatDate(activity.createdAt)}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="py-5 text-center text-xs text-gray-400">No recent activity.</p>
+          )}
+        </section>
+      </main>
+
+      <nav className="fixed inset-x-0 bottom-0 z-50 border-t border-gray-200 bg-white/95 px-6 pb-[max(10px,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+        <div className="mx-auto flex max-w-md items-center justify-around">
+          <Link href="/admin" aria-current="page" className="flex min-w-[90px] flex-col items-center gap-1 text-[#0f3b2e]">
+            <Layers3 size={21} />
+            <span className="text-[10px] font-extrabold">Dashboard</span>
+          </Link>
+          {isSuperAdmin && (
+            <Link href="/admin/leads" className="flex min-w-[90px] flex-col items-center gap-1 text-gray-400 transition hover:text-[#0f3b2e]">
+              <Users size={21} />
+              <span className="text-[10px] font-bold">Lead CRM</span>
+            </Link>
+          )}
+        </div>
+      </nav>
+    </div>
+  );
+}
+
 export default function AdminDashboard() {
   const router = useRouter();
 
@@ -2290,7 +2538,21 @@ const AgentContentPerformanceSection = ({
   // ============================================================
 
   return (
-    <div className="min-h-screen text-gray-800">
+    <>
+      <MobileAdminDashboard
+        currentUserName={currentUserName}
+        user={user}
+        isSuperAdmin={isSuperAdmin}
+        stats={stats}
+        recentIncomingLeads={recentIncomingLeads}
+        dashboardLoading={dashboardLoading}
+        dashboardError={dashboardError}
+        activities={activities}
+      />
+
+      {/* Desktop dashboard: its existing markup and styles are retained. */}
+      <div className="hidden md:block">
+        <div className="min-h-screen text-gray-800">
 
       {/* ======================================================
           HEADER
@@ -3780,7 +4042,8 @@ const AgentContentPerformanceSection = ({
         </div>
 
       </div>
-
-    </div>
+        </div>
+      </div>
+    </>
   );
 }
