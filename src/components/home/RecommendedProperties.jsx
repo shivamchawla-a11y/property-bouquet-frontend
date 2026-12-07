@@ -9,6 +9,7 @@ import {
 } from "react";
 
 import Link from "next/link";
+import { createPortal } from "react-dom";
 import useEmblaCarousel from "embla-carousel-react";
 import Autoplay from "embla-carousel-autoplay";
 
@@ -16,8 +17,9 @@ import { formatPrice } from "@/utils/formatPrice";
 
 import {
   ArrowRight,
-  BedDouble,
-  Bath,
+  Download,
+  X,
+  CheckCircle2,
   MapPin,
   ChevronLeft,
   ChevronRight,
@@ -188,19 +190,18 @@ function RecommendedSkeleton() {
         <div className="h-[155px] animate-pulse bg-[#eae5dc]" />
         <div className="h-[2px] bg-[#d4af68]" />
 
-        <div className="space-y-3 p-4">
+        <div className="space-y-2.5 p-4">
           <div className="h-5 w-4/5 animate-pulse rounded bg-[#eeeae3]" />
           <div className="h-4 w-3/5 animate-pulse rounded bg-[#f0ede7]" />
-          <div className="h-4 w-2/3 animate-pulse rounded bg-[#f0ede7]" />
-
-          <div className="mt-4 border-t border-[#ece7df] pt-3">
+          <div className="mt-2 border-t border-[#ece7df] pt-2.5">
             <div className="mb-2 h-3 w-1/3 animate-pulse rounded bg-[#f0ede7]" />
-            <div className="h-7 w-1/2 animate-pulse rounded bg-[#eeeae3]" />
+            <div className="h-6 w-1/2 animate-pulse rounded bg-[#eeeae3]" />
           </div>
-
-          <div className="border-t border-[#ece7df] pt-3">
-            <div className="h-4 w-2/5 animate-pulse rounded bg-[#f0ede7]" />
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <div className="h-9 animate-pulse rounded-xl bg-[#eaf0eb]" />
+            <div className="h-9 animate-pulse rounded-xl bg-[#f5efdf]" />
           </div>
+          <div className="h-8 animate-pulse rounded-xl bg-[#f7f2e8]" />
         </div>
       </div>
     </div>
@@ -256,26 +257,28 @@ function RecommendedPropertyCard({ item }) {
   const title = item?.coreDetails?.title || "Recommended Property";
   const developer = getDeveloperInfo(item);
   const image = item?.media?.heroImageUrl;
-  const configuration = item?.unitConfigurations?.[0];
+  const configuration = item?.unitConfigurations?.[0] || {};
+  const status = String(item?.keyMetrics?.status || "").trim();
+  const unitType = String(configuration?.unitType || "").trim();
+  const bedrooms = String(configuration?.bedrooms || "").trim();
+  const bhkLabel = /bhk/i.test(unitType)
+    ? unitType
+    : bedrooms
+      ? `${bedrooms} BHK`
+      : unitType;
+  const propertyHref = item?.slug ? `/${item.slug}` : "/properties";
+  const [modalMode, setModalMode] = useState(null);
 
   return (
-    <Link
-      href={item?.slug ? `/${item.slug}` : "/properties"}
-      prefetch={false}
-      aria-label={`View ${title}`}
-      className="block min-w-0 flex-[0_0_100%] pl-2 md:flex-[0_0_50%] xl:flex-[0_0_33.3333%]"
-    >
+    <div className="block min-w-0 flex-[0_0_100%] pl-2 md:flex-[0_0_50%] xl:flex-[0_0_33.3333%]">
       <article className="group flex h-full flex-col overflow-hidden rounded-[22px] border border-[#e8e1d5] bg-white shadow-[0_8px_28px_rgba(25,35,27,0.055)] transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-[#d8c69f] hover:shadow-[0_20px_46px_rgba(25,35,27,0.12)]">
-        {/* IMAGE */}
         <div className="relative h-[155px] shrink-0 overflow-hidden bg-[#eee9df]">
           <RecommendedPropertyImage image={image} title={title} />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
 
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
-
-          {/* DEVELOPER LOGO — same badge treatment as Featured */}
           {developer.logo && (
             <div
-              className="absolute left-3 top-3 z-10 flex h-[42px] min-w-[68px] max-w-[min(160px,calc(100%-24px))] items-center justify-center rounded-[10px] border border-[#E8E2D7] bg-white/95 px-2.5 py-2 shadow-[0_5px_16px_rgba(0,0,0,0.14)] backdrop-blur-md transition-transform duration-300 group-hover:-translate-y-0.5"
+              className="absolute left-3 top-3 z-10 flex h-[42px] min-w-[68px] max-w-[min(160px,calc(100%-24px))] items-center justify-center rounded-[10px] border border-[#E8E2D7] bg-white/95 px-2.5 py-2 shadow-[0_5px_16px_rgba(0,0,0,0.14)] backdrop-blur-md"
               aria-label={developer.name ? `Developer: ${developer.name}` : "Developer logo"}
               title={developer.name || "Developer"}
               data-developer-logo-badge
@@ -286,99 +289,387 @@ function RecommendedPropertyCard({ item }) {
                 loading="lazy"
                 decoding="async"
                 draggable="false"
-                onLoad={(event) => {
-                  const img = event.currentTarget;
-                  const ratio = img.naturalWidth / img.naturalHeight;
-                  if (ratio < 1.5) img.style.transform = "scale(1.12)";
-                  if (ratio > 4) img.style.transform = "scale(0.92)";
-                }}
-                onError={(event) => {
-                  event.currentTarget
-                    .closest("[data-developer-logo-badge]")
-                    ?.remove();
-                }}
+                onError={(event) => event.currentTarget.closest("[data-developer-logo-badge]")?.remove()}
                 className="max-h-[26px] max-w-[120px] object-contain"
               />
             </div>
           )}
+
+          {status && (
+            <span className="absolute right-3 top-3 z-10 inline-flex max-w-[58%] items-center gap-1.5 rounded-full bg-[#202724]/90 px-3 py-1.5 text-[10px] font-bold text-white shadow-md backdrop-blur-sm">
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#e2b953]" />
+              <span className="truncate">{status}</span>
+            </span>
+          )}
+
+          {bhkLabel && (
+            <span className="absolute bottom-3 left-3 z-10 rounded-full bg-gradient-to-r from-[#d7a943] to-[#edc76b] px-3 py-1.5 text-[10px] font-extrabold text-white shadow-md">
+              {bhkLabel}
+            </span>
+          )}
         </div>
 
-        {/* GOLD LINE */}
         <div className="h-[2px] shrink-0 bg-gradient-to-r from-[#c9a64b] via-[#e3c97d] to-[#c9a64b]" />
 
-        {/* CONTENT */}
         <div className="flex flex-1 flex-col p-4">
-          <h3 className="line-clamp-2 font-heading text-[19px] leading-[1.2] tracking-[-0.3px] text-[#172019] xl:text-[20px]">
+          <h3 className="line-clamp-2 min-h-[23px] font-heading text-[19px] leading-[1.2] tracking-[-0.3px] text-[#172019] xl:text-[20px]">
             {title}
           </h3>
 
-          {/* LOCATION */}
           <div className="mt-2 flex items-start gap-2 text-black/60">
-            <MapPin size={14} className="mt-[2px] shrink-0" />
+            <MapPin size={14} className="mt-[2px] shrink-0 text-[#c99a3e]" />
             <span className="line-clamp-2 text-[12px] leading-snug">
               {getLocationName(item)}
             </span>
           </div>
 
-          {/* PROPERTY DETAILS */}
-          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-black/65">
-            <div className="flex items-center gap-2">
-              <BedDouble size={14} />
-              <span className="text-[12px]">
-                {configuration?.bedrooms
-                  ? `${configuration.bedrooms} Beds`
-                  : "Luxury"}
-              </span>
-            </div>
+          <div className="mt-2 border-t border-[#ece7df]" />
 
-            <div className="flex items-center gap-2">
-              <Bath size={14} />
-              <span className="text-[12px]">
-                {configuration?.bathrooms
-                  ? `${configuration.bathrooms} Baths`
-                  : "Residence"}
-              </span>
-            </div>
-
-            <span className="text-[12px]">
-              {configuration?.area
-                ? `${configuration.area} Sq.Ft.`
-                : "Premium"}
-            </span>
-          </div>
-
-          <div className="mt-3 border-t border-[#ece7df]" />
-
-          {/* PRICE */}
-          <div className="mt-3">
-            <p className="mb-1.5 text-[10px] uppercase tracking-[1px] text-black/45">
-              {item?.coreDetails?.priceOnRequest ? "Price" : "Starting Price"}
+          <div className="mt-2">
+            <p className="mb-1 text-[10px] uppercase tracking-[1px] text-black/45">
+              {item?.coreDetails?.priceOnRequest ? "Price" : "Starting from"}
             </p>
-            <p className="text-[21px] font-bold leading-tight tracking-[-0.4px] text-[#172019]">
+            <p className="text-[20px] font-bold leading-tight tracking-[-0.4px] text-[#a77c2c]">
               {getPrice(item)}
             </p>
           </div>
 
-          {/* CTA */}
-          <div className="mt-3 flex items-center justify-between border-t border-[#ece7df] pt-3">
-            <span className="text-[11px] font-semibold uppercase tracking-[1.3px] text-[#bf8b37]">
-              View Property
-            </span>
-            <ArrowRight
-              size={17}
-              className="text-[#bf8b37] transition-transform duration-300 group-hover:translate-x-1"
-            />
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <Link
+              href={propertyHref}
+              prefetch={false}
+              aria-label={`View property: ${title}`}
+              className="inline-flex h-9 items-center justify-center gap-1 rounded-xl border border-[#d5e9dc] bg-[#eaf5ee] px-2 text-center text-[10px] font-extrabold text-[#176b3b] transition hover:bg-[#dff0e5] sm:text-[11px]"
+            >
+              View Property <ArrowRight size={13} />
+            </Link>
+            <button
+              type="button"
+              onClick={() => setModalMode("enquiry")}
+              className="inline-flex h-9 items-center justify-center rounded-xl border border-[#f0dfb8] bg-[#fff5df] px-2 text-center text-[10px] font-extrabold text-[#8d671d] transition hover:bg-[#fcecc8] sm:text-[11px]"
+            >
+              Enquire Now
+            </button>
           </div>
+
+          <button
+            type="button"
+            onClick={() => setModalMode("brochure")}
+            className="mt-2 inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-xl border border-[#d9bd78] bg-white px-3 text-[10px] font-extrabold text-[#8d671d] transition hover:bg-[#fffaf0]"
+          >
+            <Download size={14} /> Download Brochure
+          </button>
         </div>
       </article>
-    </Link>
+
+      {modalMode && typeof document !== "undefined" && createPortal(
+        <PropertyCardLeadModal
+          item={item}
+          mode={modalMode}
+          source="Recommended Projects"
+          onClose={() => setModalMode(null)}
+        />,
+        document.body
+      )}
+    </div>
   );
 }
 
+
 // ============================================================
-// MAIN COMPONENT
+// PROPERTY CARD LEAD MODAL
+// Visual treatment and lead payload follow PropertyPreview.jsx.
 // ============================================================
 
+function PropertyCardLeadModal({ item, mode, source, onClose }) {
+  const [leadName, setLeadName] = useState("");
+  const [leadPhone, setLeadPhone] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState("");
+
+  const propertyTitle = item?.coreDetails?.title || "Property";
+  const brochureUrl = item?.gatedContent?.brochurePdfUrl || "";
+  const isBrochure = mode === "brochure";
+
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape" && !submitting) onClose();
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [onClose, submitting]);
+
+  const handleLeadSubmit = async (event) => {
+    event.preventDefault();
+    setError("");
+
+    const cleanName = leadName.trim();
+    const cleanPhone = leadPhone.replace(/\D/g, "").slice(0, 10);
+
+    if (!cleanName) {
+      setError("Please enter your full name.");
+      return;
+    }
+
+    if (cleanPhone.length !== 10) {
+      setError("Please enter a valid 10-digit mobile number.");
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+
+      const response = await fetch("/api/leads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: cleanName,
+          phone: cleanPhone,
+          property: propertyTitle,
+          source: source || "Homepage Property Card",
+          leadType: "Property Enquiry",
+        }),
+      });
+
+      const result = await response.json().catch(() => ({}));
+
+      if (!response.ok || result?.success === false) {
+        throw new Error(
+          result?.message || "Failed to submit your request. Please try again."
+        );
+      }
+
+      setSubmitted(true);
+    } catch (submitError) {
+      console.error("PROPERTY CARD LEAD ERROR:", submitError);
+      setError(
+        submitError?.message || "Something went wrong. Please try again."
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-[9999] flex items-center justify-center px-4 py-5"
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget && !submitting) onClose();
+      }}
+    >
+      <div className="absolute inset-0 bg-black/65 backdrop-blur-sm" />
+
+      {!submitted ? (
+        <section
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="property-card-modal-title"
+          className="relative max-h-[92vh] w-[92%] max-w-md overflow-y-auto rounded-[24px] border border-white/10 bg-[rgba(7,10,10,0.94)] shadow-[0_20px_80px_rgba(0,0,0,0.55)] backdrop-blur-3xl"
+        >
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(201,166,75,0.16),transparent_28%),radial-gradient(circle_at_bottom_right,rgba(201,166,75,0.10),transparent_30%)]" />
+          <div className="pointer-events-none absolute inset-0 rounded-[24px] border border-white/5" />
+
+          <div className="relative z-10 border-b border-white/10 px-6 pb-5 pt-6">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={submitting}
+              aria-label="Close form"
+              className="absolute right-5 top-5 flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white/70 transition hover:bg-white/10 hover:text-white disabled:opacity-40"
+            >
+              <X size={15} />
+            </button>
+
+            <div className="mb-4 flex items-center gap-3">
+              <div className="h-px w-10 bg-[#d8b46b]" />
+              <p className="text-[10px] font-semibold uppercase tracking-[3px] text-[#d8b46b]">
+                Private Access
+              </p>
+            </div>
+
+            <h2
+              id="property-card-modal-title"
+              className="pr-8 text-[32px] font-normal leading-[1.05] tracking-[-1px] text-white sm:text-[34px]"
+              style={{ fontFamily: "Georgia, Times New Roman, serif" }}
+            >
+              {isBrochure ? (
+                <>Download<br />Brochure</>
+              ) : (
+                <>Enquire<br />Now</>
+              )}
+            </h2>
+
+            <p className="mt-4 max-w-[320px] text-[13px] leading-[1.8] text-white/60">
+              {isBrochure
+                ? "Get access to pricing, floor plans, payment details and exclusive inventory."
+                : "Share your details and our property advisor will contact you shortly."}
+            </p>
+            <p className="mt-2 line-clamp-2 text-xs font-semibold text-[#d8b46b]">
+              {propertyTitle}
+            </p>
+          </div>
+
+          <form onSubmit={handleLeadSubmit} className="relative z-10 space-y-5 px-6 py-6">
+            <div>
+              <label
+                htmlFor="property-card-lead-name"
+                className="mb-2 block text-[10px] font-semibold uppercase tracking-[2px] text-[#d8b46b]"
+                style={{ fontFamily: "Inter, sans-serif" }}
+              >
+                Full Name
+              </label>
+              <input
+                id="property-card-lead-name"
+                type="text"
+                value={leadName}
+                onChange={(event) => setLeadName(event.target.value)}
+                placeholder="Enter your full name"
+                autoComplete="name"
+                maxLength={100}
+                required
+                className="h-[52px] w-full rounded-[12px] border border-white/10 bg-white/5 px-4 text-sm text-white outline-none transition placeholder:text-white/30 focus:border-[#d8b46b] focus:bg-white/[0.07]"
+                style={{ fontFamily: "Inter, sans-serif" }}
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="property-card-lead-phone"
+                className="mb-2 block text-[10px] font-semibold uppercase tracking-[2px] text-[#d8b46b]"
+                style={{ fontFamily: "Inter, sans-serif" }}
+              >
+                Mobile Number
+              </label>
+              <div className="flex h-[52px] overflow-hidden rounded-[12px] border border-white/10 bg-white/5 transition focus-within:border-[#d8b46b]">
+                <div className="flex h-full items-center border-r border-white/10 px-4 text-sm text-white/70">
+                  🇮🇳 +91
+                </div>
+                <input
+                  id="property-card-lead-phone"
+                  type="tel"
+                  value={leadPhone}
+                  onChange={(event) =>
+                    setLeadPhone(event.target.value.replace(/\D/g, "").slice(0, 10))
+                  }
+                  placeholder="Enter mobile number"
+                  autoComplete="tel-national"
+                  inputMode="numeric"
+                  maxLength={10}
+                  required
+                  className="h-full min-w-0 flex-1 bg-transparent px-4 text-sm text-white outline-none placeholder:text-white/30"
+                  style={{ fontFamily: "Inter, sans-serif" }}
+                />
+              </div>
+            </div>
+
+            {error && (
+              <p role="alert" className="rounded-lg border border-rose-400/20 bg-rose-500/10 px-3 py-2 text-xs leading-5 text-rose-200">
+                {error}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="group relative flex h-[52px] w-full items-center justify-center overflow-hidden rounded-[12px] bg-[#c9a64b] px-4 text-[10px] font-semibold uppercase tracking-[2px] text-[#111] shadow-[0_10px_30px_rgba(201,166,75,0.28)] transition duration-300 hover:brightness-110 disabled:cursor-wait disabled:opacity-60"
+              style={{ fontFamily: "Inter, sans-serif" }}
+            >
+              <span className="absolute inset-0 bg-white/10 opacity-0 transition group-hover:opacity-100" />
+              <span className="relative flex items-center justify-center gap-2">
+                {submitting
+                  ? "Processing..."
+                  : isBrochure
+                    ? "Download Brochure →"
+                    : "Submit Enquiry →"}
+              </span>
+            </button>
+
+            <p className="pt-1 text-center text-[11px] tracking-[0.5px] text-white/40">
+              Your information remains completely private.
+            </p>
+          </form>
+        </section>
+      ) : (
+        <section
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="property-card-success-title"
+          className="relative max-h-[92vh] w-full max-w-md overflow-y-auto rounded-3xl bg-white px-6 py-8 text-center shadow-2xl sm:px-8 sm:py-10"
+        >
+          <button
+            type="button"
+            onClick={onClose}
+            className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
+            aria-label="Close success message"
+          >
+            <X size={17} />
+          </button>
+
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#f8f1df]">
+            <CheckCircle2 size={29} className="text-[#c89b4f]" />
+          </div>
+
+          <h2
+            id="property-card-success-title"
+            className="mt-6 text-2xl font-semibold text-[#111] sm:text-3xl"
+            style={{ fontFamily: "Georgia, serif" }}
+          >
+            Thank You!
+          </h2>
+
+          <p className="mx-auto mt-4 max-w-sm text-sm leading-6 text-gray-600">
+            Your enquiry has been received successfully.
+          </p>
+          <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-gray-500">
+            {isBrochure
+              ? brochureUrl
+                ? "Your brochure request is confirmed. You can access the brochure below."
+                : "Our property executive will contact you and share the brochure shortly."
+              : "One of our property executives will contact you shortly to assist you with this property."}
+          </p>
+
+          <div className="mt-5 rounded-2xl border border-[#eadfca] bg-[#faf8f3] px-4 py-3">
+            <p className="text-xs uppercase tracking-wider text-gray-400">
+              Enquiry For
+            </p>
+            <p className="mt-1 text-sm font-semibold text-[#222]">
+              {propertyTitle}
+            </p>
+          </div>
+
+          {isBrochure && brochureUrl && (
+            <a
+              href={brochureUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#0f3b2e] px-4 text-sm font-semibold text-white transition hover:bg-[#145240]"
+            >
+              <Download size={17} />
+              Open / Download Brochure
+            </a>
+          )}
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="mt-5 w-full rounded-xl bg-[#c89b4f] px-6 py-3.5 text-sm font-semibold text-[#111] transition hover:bg-[#b88b40] active:scale-[0.98]"
+          >
+            Continue Exploring
+          </button>
+        </section>
+      )}
+    </div>
+  );
+}
 export default function RecommendedProjects() {
   const [properties, setProperties] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -396,7 +687,7 @@ export default function RecommendedProjects() {
       Autoplay({
         delay: AUTOPLAY_DELAY,
         stopOnInteraction: false,
-        stopOnMouseEnter: false,
+        stopOnMouseEnter: true,
       }),
     []
   );
