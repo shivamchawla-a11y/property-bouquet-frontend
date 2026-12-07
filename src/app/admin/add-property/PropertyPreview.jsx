@@ -224,9 +224,6 @@ const aboutSectionLabel =
 const aboutHeadingLine1 =
   overview?.aboutHeadingLine1 || "A Vision That";
 
-const aboutHeadingLine2 =
-  overview?.aboutHeadingLine2 || "Transcends the Ordinary";
-
 const aboutParagraph2 =
   overview?.aboutParagraph2 ||
   "More than just a residence, it is a legacy in the making — crafted for discerning individuals and families who seek exclusivity in every detail of life.";
@@ -2266,10 +2263,6 @@ flex-wrap
   >
     {overview?.aboutTitleLine1}
 
-    <span className="text-[#b58b47]">
-      {" "}
-      {overview?.aboutTitleLine2}
-    </span>
   </h2>
 
   {/* DIVIDER */}

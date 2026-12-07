@@ -184,9 +184,6 @@ const aboutSectionLabel =
 const aboutHeadingLine1 =
   overview?.aboutHeadingLine1 || "A Vision That";
 
-const aboutHeadingLine2 =
-  overview?.aboutHeadingLine2 || "Transcends the Ordinary";
-
 const aboutParagraph2 =
   overview?.aboutParagraph2 ||
   "More than just a residence, it is a legacy in the making — crafted for discerning individuals and families who seek exclusivity in every detail of life.";
@@ -1711,9 +1708,6 @@ const developerPortfolioUrl = publicDeveloperSlug
     >
       {overview?.aboutHeadingLine1 || overview?.aboutTitleLine1 || aboutHeadingLine1}
 
-      <br />
-
-      {overview?.aboutHeadingLine2 || overview?.aboutTitleLine2 || aboutHeadingLine2}
     </h2>
 
     {/* DIVIDER */}
