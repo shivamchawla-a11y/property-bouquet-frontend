@@ -183,10 +183,7 @@ const redirects = [
   {"source":"/properties/gurgaon","destination":"/locations/properties-in-gurgaon","permanent":true},
   {"source":"/parasbuildtech.co.in","destination":"/developers/paras-developer-projects","permanent":true},
   {"source":"/Indiabulls","destination":"/developers/indiabulls-developer-projects","permanent":true},
-
-  // Inferred mapping for the malformed GSC row showing "/Sector" and "92, DLF Garden City".
-  // Verify this source path against the original Search Console export before deployment.
-  {"source":"/Sector","destination":"/dlf-garden-city-floors-sector-92-gurgaon","permanent":true},
+  // /Sector was excluded: the exported URL is ambiguous, so its destination must be verified first.
 
   {"source":"/www.wlcorp.com","destination":"/developers/whiteland-developer-projects","permanent":true},
   {"source":"/www.elan.co.in","destination":"/developers/elan-developer-projects","permanent":true},
@@ -210,8 +207,20 @@ const redirects = [
 
   // /ireo-gurgaon-hills-valley-view-estate-gurgaon is already the live destination URL.
   // It is intentionally not added as a redirect because source and destination would be identical.
-  // /properties/bptp-green-oaks-sector-70a-gurugram still awaits its destination.
+  // BPTP Green Oaks is available at /bptp-green-oaks-sector-70a-gurugram; the fallback below handles its legacy /properties/ URL.
 
+
+  // Additional legacy aliases found in the 312-URL Search Console export.
+  {"source":"/www.indiabulls.com","destination":"/developers/indiabulls-developer-projects","permanent":true},
+  {"source":"/www.signatureglobal.in","destination":"/developers/signature-global-developer-projects","permanent":true},
+  {"source":"/developers/dlf","destination":"/developers/dlf-developer-projects","permanent":true},
+  {"source":"/developers/m3m","destination":"/developers/m3m-developer-projects","permanent":true},
+  {"source":"/signature-global-city-sector-37d-gurgaon","destination":"/signature-global-city-37d-dwarka-expressway-gurgaon","permanent":true},
+  {"source":"/m3m-soulitude","destination":"/m3m-soulitude-sector-89-gurugram","permanent":true},
+  {"source":"/projects/bptp-gaia-residences","destination":"/bptp-gaia-residences-sector-102-gurgaon","permanent":true},
+  // Legacy property-detail migration: old /properties/<slug> pages now live at /<slug>.
+  // Keep this last so the specific redirects above take precedence.
+  {"source":"/properties/:slug","destination":"/:slug","permanent":true},
 ];
 
 export default redirects;
