@@ -383,7 +383,7 @@ export default function PagesAdmin() {
                       })
                     }
                     className="mt-2 w-full border border-gray-300 text-gray-800 rounded-2xl px-5 py-3 outline-none focus:ring-2 focus:ring-[#0f3b2e]"
-                    placeholder="about-us"
+                    placeholder="about"
                   />
 
                 </div>

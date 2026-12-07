@@ -201,10 +201,10 @@ function PropertySkeleton() {
             <div className="h-6 w-1/2 animate-pulse rounded bg-[#eeeae3]" />
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2">
-            <div className="h-9 animate-pulse rounded-xl bg-[#eaf0eb]" />
-            <div className="h-9 animate-pulse rounded-xl bg-[#f5efdf]" />
+            <div className="h-12 animate-pulse rounded-[10px] bg-[#eaf0eb]" />
+            <div className="h-12 animate-pulse rounded-[10px] bg-[#f5efdf]" />
           </div>
-          <div className="h-8 animate-pulse rounded-xl bg-[#f7f2e8]" />
+          <div className="h-12 animate-pulse rounded-[10px] bg-[#f7f2e8]" />
         </div>
       </div>
     </div>
@@ -326,14 +326,14 @@ function FeaturedPropertyCard({ item, developers = [] }) {
               href={propertyHref}
               prefetch={false}
               aria-label={`View property: ${title}`}
-              className="inline-flex h-9 items-center justify-center gap-1 rounded-xl border border-[#d5e9dc] bg-[#eaf5ee] px-2 text-center text-[10px] font-extrabold text-[#176b3b] transition hover:bg-[#dff0e5] sm:text-[11px]"
+              className="inline-flex h-12 min-w-0 shrink-0 items-center justify-center gap-1 rounded-[10px] border border-[#d5e9dc] bg-[#eaf5ee] px-2 text-center text-[11px] font-extrabold leading-none text-[#176b3b] transition hover:bg-[#dff0e5] sm:px-3 sm:text-sm"
             >
               View Property <ArrowRight size={13} />
             </Link>
             <button
               type="button"
               onClick={() => setModalMode("enquiry")}
-              className="inline-flex h-9 items-center justify-center rounded-xl border border-[#f0dfb8] bg-[#fff5df] px-2 text-center text-[10px] font-extrabold text-[#8d671d] transition hover:bg-[#fcecc8] sm:text-[11px]"
+              className="inline-flex h-12 min-w-0 shrink-0 appearance-none items-center justify-center rounded-[10px] border border-[#f0dfb8] bg-[#fff5df] px-2 text-center text-[11px] font-extrabold leading-none text-[#8d671d] transition hover:bg-[#fcecc8] sm:px-3 sm:text-sm"
             >
               Enquire Now
             </button>
@@ -342,7 +342,7 @@ function FeaturedPropertyCard({ item, developers = [] }) {
           <button
             type="button"
             onClick={() => setModalMode("brochure")}
-            className="mt-2 inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-xl border border-[#d9bd78] bg-white px-3 text-[10px] font-extrabold text-[#8d671d] transition hover:bg-[#fffaf0]"
+            className="mt-2 inline-flex h-12 w-full shrink-0 appearance-none items-center justify-center gap-1.5 rounded-[10px] border border-[#d9bd78] bg-white px-3 text-xs font-extrabold leading-none text-[#8d671d] transition hover:bg-[#fffaf0] sm:text-sm"
           >
             <Download size={14} /> Download Brochure
           </button>
