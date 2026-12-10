@@ -276,11 +276,11 @@ function TrendingPropertyCard({ item }) {
         <div className="h-[2px] shrink-0 bg-gradient-to-r from-[#c9a64b] via-[#e3c97d] to-[#c9a64b]" />
 
         <div className="flex flex-1 flex-col p-4">
-          <h3 className="line-clamp-2 min-h-[23px] font-heading text-[19px] leading-[1.2] tracking-[-0.3px] text-[#171717] xl:text-[20px]">
+          <h3 className="h-[48px] shrink-0 overflow-hidden line-clamp-2 font-heading text-[19px] leading-[1.2] tracking-[-0.3px] text-[#171717] xl:text-[20px]">
             {title}
           </h3>
 
-          <div className="mt-2 flex items-start gap-2 text-black/60">
+          <div className="mt-2 flex h-[34px] shrink-0 items-start gap-2 text-black/60">
             <MapPin size={14} className="mt-[2px] shrink-0 text-[#c99a3e]" />
             <span className="line-clamp-2 text-[12px] leading-snug">
               {getLocationName(item)}
@@ -289,8 +289,8 @@ function TrendingPropertyCard({ item }) {
 
           <div className="mt-2 border-t border-[#ece7df]" />
 
-          <div className="mt-2">
-            <p className="mb-1 text-[10px] uppercase tracking-[1px] text-black/45">
+          <div className="mt-2 h-[50px] shrink-0">
+  <p className="mb-1 text-[10px] uppercase tracking-[1px] text-black/45">
               {item?.coreDetails?.priceOnRequest ? "Price" : "Starting from"}
             </p>
             <p className="text-[20px] font-bold leading-tight tracking-[-0.4px] text-[#a77c2c]">
@@ -298,7 +298,7 @@ function TrendingPropertyCard({ item }) {
             </p>
           </div>
 
-          <div className="mt-3 grid grid-cols-2 gap-2">
+          <div className="mt-3 grid shrink-0 grid-cols-2 gap-2">
             <Link
               href={propertyHref}
               prefetch={false}
