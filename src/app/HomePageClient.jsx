@@ -58,37 +58,13 @@ const RecommendedProjects = dynamic(
   }
 );
 
-const FeaturedProjects = dynamic(
-  () =>
-    import("@/components/home/FeaturedProjects"),
-  {
-    loading: () => <SectionFallback height="450px" />,
-  }
-);
+import FeaturedProjects from "@/components/home/FeaturedProjects";
 
-const FeaturedProjectsMobile = dynamic(
-  () =>
-    import("@/components/home/FeaturedProjectsMobile"),
-  {
-    loading: () => <SectionFallback height="350px" />,
-  }
-);
+import FeaturedProjectsMobile from "@/components/home/FeaturedProjectsMobile";
 
-const TrendingProjects = dynamic(
-  () =>
-    import("@/components/home/TrendingProjects"),
-  {
-    loading: () => <SectionFallback height="450px" />,
-  }
-);
+import TrendingProjects from "@/components/home/TrendingProjects";
 
-const TrendingProjectsMobile = dynamic(
-  () =>
-    import("@/components/home/TrendingProjectsMobile"),
-  {
-    loading: () => <SectionFallback height="350px" />,
-  }
-);
+import TrendingProjectsMobile from "@/components/home/TrendingProjectsMobile";
 
 const ExploreLocations = dynamic(
   () =>
@@ -121,43 +97,6 @@ const Footer = dynamic(
     loading: () => <SectionFallback height="250px" />,
   }
 );
-
-// =========================================================
-// RESPONSIVE BREAKPOINT
-// =========================================================
-
-// Featured and Trending switch at 1024px.
-// Navbar and Hero retain their existing md breakpoint.
-
-function useDesktopSections() {
-  const [isDesktop, setIsDesktop] = useState(null);
-
-  useEffect(() => {
-    const mediaQuery = window.matchMedia(
-      "(min-width: 1024px)"
-    );
-
-    const updateLayout = () => {
-      setIsDesktop(mediaQuery.matches);
-    };
-
-    updateLayout();
-
-    mediaQuery.addEventListener(
-      "change",
-      updateLayout
-    );
-
-    return () => {
-      mediaQuery.removeEventListener(
-        "change",
-        updateLayout
-      );
-    };
-  }, []);
-
-  return isDesktop;
-}
 
 // =========================================================
 // FEATURED PROPERTY VALIDATION
@@ -201,13 +140,8 @@ function extractFeaturedProperties(result) {
 
 export default function HomePage({
   initialFeaturedProperties = [],
+  initialNavigationData = null,
 }) {
-
-  // =======================================================
-  // RESPONSIVE SECTIONS
-  // =======================================================
-
-  const isDesktop = useDesktopSections();
 
   // =======================================================
   // CONSULTATION MODAL
@@ -250,13 +184,18 @@ export default function HomePage({
   // =======================================================
 
   const [navigationData, setNavigationData] =
-    useState(null);
+    useState(initialNavigationData);
 
   // =======================================================
   // LOAD NAVIGATION DATA
   // =======================================================
 
   useEffect(() => {
+    if (initialNavigationData) {
+      setNavigationData(initialNavigationData);
+      return;
+    }
+
     const controller = new AbortController();
 
     async function loadNavigationData() {
@@ -304,7 +243,7 @@ export default function HomePage({
     return () => {
       controller.abort();
     };
-  }, []);
+  }, [initialNavigationData]);
 
   // =======================================================
   // LOAD FEATURED PROPERTIES
@@ -475,29 +414,29 @@ export default function HomePage({
           FEATURED PROJECTS
       ================================================= */}
 
-      {isDesktop === true && (
+      <div className="hidden lg:block">
         <FeaturedProjects
           {...sharedFeaturedProps}
         />
-      )}
+      </div>
 
-      {isDesktop === false && (
+      <div className="block lg:hidden">
         <FeaturedProjectsMobile
           {...sharedFeaturedProps}
         />
-      )}
+      </div>
 
       {/* ================================================
           TRENDING PROJECTS
       ================================================= */}
 
-      {isDesktop === true && (
+      <div className="hidden lg:block">
         <TrendingProjects />
-      )}
+      </div>
 
-      {isDesktop === false && (
+      <div className="block lg:hidden">
         <TrendingProjectsMobile />
-      )}
+      </div>
 
       {/* ================================================
           EXPLORE LOCATIONS
