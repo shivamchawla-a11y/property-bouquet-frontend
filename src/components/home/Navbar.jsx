@@ -1989,7 +1989,15 @@ const locationModal =
           .pb-light-header .pb-side { display:flex; align-items:center; justify-content:space-between; gap:clamp(2px,.55vw,12px); min-width:0; }
           .pb-light-header .pb-left { padding-right:clamp(8px,1.5vw,26px); }
           .pb-light-header .pb-right { padding-left:clamp(8px,1.5vw,26px); }
-          .pb-light-header .pb-brand { display:flex; align-items:center; justify-content:center; padding:0 clamp(10px,2vw,34px); border-left:1px solid #bfd3b4; border-right:1px solid #bfd3b4; }
+          .pb-light-header .pb-brand {
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            padding:0 clamp(10px,2vw,34px);
+            border-left:1px solid #bfd3b4;
+            border-right:1px solid #bfd3b4;
+            height:28px;
+          }
           .pb-light-header .pb-item { position:relative; flex-shrink:0; }
           .pb-light-header .pb-trigger { display:flex; align-items:center; border-radius:999px; padding:0 clamp(3px,.55vw,10px); height:34px; color:#092b20; white-space:nowrap; font-size:clamp(10px,.98vw,15px); font-weight:600; letter-spacing:-.025em; }
           .pb-light-header .pb-trigger:hover,.pb-light-header .pb-trigger[data-open=true] { background:#e3efd7; }
