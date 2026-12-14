@@ -14,7 +14,7 @@ const logoFont = Poppins({
 });
 
 import {
-  Menu,
+  Building2, Layers, House, Store, ChevronRight,
   X,
   ChevronDown,
   Phone,
@@ -299,12 +299,18 @@ export default function Navbar({
 
   const [active, setActive] = useState(null);
   const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const update = () => setScrolled(window.scrollY > 30);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, []);
+
 
   const [mobileMenuOpen, setMobileMenuOpen] =
     useState(false);
 
-  const [accountDropdown, setAccountDropdown] =
-    useState(false);
+
 
 
 const [mobileDropdown, setMobileDropdown] = useState(null);
@@ -450,31 +456,6 @@ const propertyTypes = Array.isArray(navData.propertyTypes)
   useEffect(() => {
     setMounted(true);
   }, []);
-
-  // =========================================================
-  // SCROLL
-  // =========================================================
-
-  useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 30);
-    };
-
-    window.addEventListener(
-      "scroll",
-      handleScroll
-    );
-
-    return () =>
-      window.removeEventListener(
-        "scroll",
-        handleScroll
-      );
-  }, []);
-
-  const lightNavbar =
-    forceSolid || scrolled;
-
 
   // =========================================================
   // MOBILE ITEMS
@@ -1020,20 +1001,7 @@ const developerModal =
             duration: 0.22,
             ease: "easeOut",
           }}
-          className="
-            fixed
-            inset-0
-            z-[999999]
-            flex
-            items-center
-            justify-center
-            bg-black/55
-            backdrop-blur-[7px]
-            px-4
-            py-6
-            sm:px-6
-            sm:py-8
-          "
+          className="fixed inset-0 z-[999999] flex items-center justify-center bg-black/55 backdrop-blur-[7px] px-4 py-6 sm:px-6 sm:py-8"
           onClick={() =>
             setShowDeveloperModal(false)
           }
@@ -1065,21 +1033,7 @@ const developerModal =
             onClick={(e) =>
               e.stopPropagation()
             }
-            className="
-              relative
-              w-full
-              max-w-[820px]
-              h-[455px]
-              max-h-[calc(100vh-40px)]
-              rounded-[25px]
-              border
-              border-[#a77b35]
-              bg-[#080b0a]
-              shadow-[0_30px_90px_rgba(0,0,0,0.70)]
-              overflow-hidden
-              flex
-              flex-col
-            "
+            className="relative w-full max-w-[820px] h-[455px] max-h-[calc(100vh-40px)] rounded-[25px] border border-[#a77b35] bg-[#080b0a] shadow-[0_30px_90px_rgba(0,0,0,0.70)] overflow-hidden flex flex-col"
           >
             {/* =================================================
                 CLOSE BUTTON
@@ -1091,26 +1045,7 @@ const developerModal =
                 setShowDeveloperModal(false)
               }
               aria-label="Close developer directory"
-              className="
-                absolute
-                right-4
-                top-4
-                z-30
-                w-[42px]
-                h-[42px]
-                rounded-full
-                bg-[#171a19]
-                border
-                border-white/[0.025]
-                text-white/65
-                flex
-                items-center
-                justify-center
-                transition-all
-                duration-200
-                hover:bg-[#222624]
-                hover:text-white
-              "
+              className="absolute right-4 top-4 z-30 w-[42px] h-[42px] rounded-full bg-[#171a19] border border-white/[0.025] text-white/65 flex items-center justify-center transition-all duration-200 hover:bg-[#222624] hover:text-white"
             >
               <X
                 size={21}
@@ -1123,55 +1058,22 @@ const developerModal =
             ================================================== */}
 
             <div
-              className="
-                relative
-                shrink-0
-                px-5
-                pt-5
-                pb-3
-                sm:px-6
-                sm:pt-5
-                sm:pb-3
-              "
+              className="relative shrink-0 px-5 pt-5 pb-3 sm:px-6 sm:pt-5 sm:pb-3"
             >
               <div
-                className="
-                  text-[#c89d58]
-                  text-[10px]
-                  sm:text-[11px]
-                  font-semibold
-                  uppercase
-                  tracking-[0.24em]
-                  leading-none
-                  mb-2.5
-                "
+                className="text-[#c89d58] text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.24em] leading-none mb-2.5"
               >
                 Developer Directory
               </div>
 
               <h3
-                className="
-                  pr-14
-                  text-white
-                  text-[29px]
-                  sm:text-[32px]
-                  font-medium
-                  tracking-[-0.03em]
-                  leading-[1]
-                "
+                className="pr-14 text-white text-[29px] sm:text-[32px] font-medium tracking-[-0.03em] leading-[1]"
               >
                 Select Developer
               </h3>
 
               <p
-                className="
-                  text-[#929997]
-                  text-[14px]
-                  sm:text-[15px]
-                  font-normal
-                  mt-2
-                  leading-[1.2]
-                "
+                className="text-[#929997] text-[14px] sm:text-[15px] font-normal mt-2 leading-[1.2]"
               >
                 Browse all developer partners
               </p>
@@ -1182,38 +1084,15 @@ const developerModal =
             ================================================== */}
 
             <div
-              className="
-                shrink-0
-                px-5
-                sm:px-6
-                pb-3.5
-              "
+              className="shrink-0 px-5 sm:px-6 pb-3.5"
             >
               <div
-                className="
-                  relative
-                  w-full
-                  h-[62px]
-                  rounded-[21px]
-                  border
-                  border-[#a77b35]
-                  bg-[#101413]
-                  transition-all
-                  duration-200
-                  focus-within:border-[#c89d58]
-                  focus-within:shadow-[0_0_0_1px_rgba(200,157,88,0.10)]
-                "
+                className="relative w-full h-[62px] rounded-[21px] border border-[#a77b35] bg-[#101413] transition-all duration-200 focus-within:border-[#c89d58] focus-within:shadow-[0_0_0_1px_rgba(200,157,88,0.10)]"
               >
                 <Search
                   size={23}
                   strokeWidth={1.7}
-                  className="
-                    absolute
-                    left-4.5
-                    top-1/2
-                    -translate-y-1/2
-                    text-white
-                  "
+                  className="absolute left-4.5 top-1/2 -translate-y-1/2 text-white"
                 />
 
                 <input
@@ -1227,21 +1106,7 @@ const developerModal =
                   placeholder="Search developer..."
                   aria-label="Search developer"
                   autoComplete="off"
-                  className="
-                    w-full
-                    h-full
-                    rounded-[21px]
-                    bg-transparent
-                    pl-[56px]
-                    pr-5
-                    text-white
-                    text-[15px]
-                    sm:text-[16px]
-                    font-normal
-                    outline-none
-                    placeholder:text-[#858b89]
-                    placeholder:font-normal
-                  "
+                  className="w-full h-full rounded-[21px] bg-transparent pl-[56px] pr-5 text-white text-[15px] sm:text-[16px] font-normal outline-none placeholder:text-[#858b89] placeholder:font-normal"
                 />
               </div>
             </div>
@@ -1251,12 +1116,7 @@ const developerModal =
             ================================================== */}
 
             <div
-              className="
-                flex-1
-                min-h-0
-                overflow-y-auto
-                overscroll-contain
-              "
+              className="flex-1 min-h-0 overflow-y-auto overscroll-contain"
               style={{
                 scrollbarWidth: "thin",
                 scrollbarColor:
@@ -1300,44 +1160,14 @@ const developerModal =
                             );
                           }
                         }}
-                        className="
-                          group
-                          w-full
-                          min-h-[82px]
-                          px-5
-                          sm:px-6
-                          py-2
-                          flex
-                          items-center
-                          gap-3.5
-                          text-left
-                          border-t
-                          border-white/[0.075]
-                          bg-transparent
-                          hover:bg-white/[0.025]
-                          transition-all
-                          duration-200
-                        "
+                        className="group w-full min-h-[82px] px-5 sm:px-6 py-2 flex items-center gap-3.5 text-left border-t border-white/[0.075] bg-transparent hover:bg-white/[0.025] transition-all duration-200"
                       >
                         {/* =====================================
                             LOGO
                         ====================================== */}
 
                         <div
-                          className="
-                            w-[68px]
-                            h-[68px]
-                            shrink-0
-                            rounded-[15px]
-                            bg-white
-                            border
-                            border-white/[0.08]
-                            overflow-hidden
-                            flex
-                            items-center
-                            justify-center
-                            shadow-[0_4px_14px_rgba(0,0,0,0.15)]
-                          "
+                          className="w-[68px] h-[68px] shrink-0 rounded-[15px] bg-white border border-white/[0.08] overflow-hidden flex items-center justify-center shadow-[0_4px_14px_rgba(0,0,0,0.15)]"
                         >
                           <img
                             src={
@@ -1355,12 +1185,7 @@ const developerModal =
                               e.currentTarget.src =
                                 "/placeholder.jpg";
                             }}
-                            className="
-                              w-full
-                              h-full
-                              object-contain
-                              p-1.5
-                            "
+                            className="w-full h-full object-contain p-1.5"
                           />
                         </div>
 
@@ -1369,35 +1194,17 @@ const developerModal =
                         ====================================== */}
 
                         <div
-                          className="
-                            flex-1
-                            min-w-0
-                          "
+                          className="flex-1 min-w-0"
                         >
                           <p
-                            className="
-                              text-[#f3f3f1]
-                              text-[18px]
-                              sm:text-[19px]
-                              font-medium
-                              leading-[1.15]
-                              tracking-[-0.01em]
-                              truncate
-                            "
+                            className="text-[#f3f3f1] text-[18px] sm:text-[19px] font-medium leading-[1.15] tracking-[-0.01em] truncate"
                           >
                             {developer?.name ||
                               "Developer"}
                           </p>
 
                           <p
-                            className="
-                              text-[#858d8a]
-                              text-[13px]
-                              sm:text-[14px]
-                              font-normal
-                              mt-1
-                              leading-[1.2]
-                            "
+                            className="text-[#858d8a] text-[13px] sm:text-[14px] font-normal mt-1 leading-[1.2]"
                           >
                             Developer Partner
                           </p>
@@ -1408,19 +1215,7 @@ const developerModal =
                         ====================================== */}
 
                         <div
-                          className="
-                            shrink-0
-                            w-[34px]
-                            h-[34px]
-                            flex
-                            items-center
-                            justify-center
-                            text-[#c89d58]
-                            group-hover:text-[#e0b86d]
-                            group-hover:translate-x-1
-                            transition-all
-                            duration-200
-                          "
+                          className="shrink-0 w-[34px] h-[34px] flex items-center justify-center text-[#c89d58] group-hover:text-[#e0b86d] group-hover:translate-x-1 transition-all duration-200"
                         >
                           <ArrowRight
                             size={25}
@@ -1437,29 +1232,11 @@ const developerModal =
                 ============================================== */
 
                 <div
-                  className="
-                    min-h-[190px]
-                    flex
-                    items-center
-                    justify-center
-                    px-5
-                  "
+                  className="min-h-[190px] flex items-center justify-center px-5"
                 >
                   <div className="text-center">
                     <div
-                      className="
-                        w-[46px]
-                        h-[46px]
-                        rounded-full
-                        border
-                        border-white/10
-                        bg-white/[0.03]
-                        flex
-                        items-center
-                        justify-center
-                        mx-auto
-                        mb-3
-                      "
+                      className="w-[46px] h-[46px] rounded-full border border-white/10 bg-white/[0.03] flex items-center justify-center mx-auto mb-3"
                     >
                       <Search
                         size={18}
@@ -1469,10 +1246,7 @@ const developerModal =
                     </div>
 
                     <p
-                      className="
-                        text-white/50
-                        text-[14px]
-                      "
+                      className="text-white/50 text-[14px]"
                     >
                       No developers found
                     </p>
@@ -1727,20 +1501,7 @@ const locationModal =
             duration: 0.22,
             ease: "easeOut",
           }}
-          className="
-            fixed
-            inset-0
-            z-[999999]
-            flex
-            items-center
-            justify-center
-            bg-black/55
-            backdrop-blur-[7px]
-            px-4
-            py-6
-            sm:px-6
-            sm:py-8
-          "
+          className="fixed inset-0 z-[999999] flex items-center justify-center bg-black/55 backdrop-blur-[7px] px-4 py-6 sm:px-6 sm:py-8"
           onClick={() =>
             setShowLocationModal(
               false
@@ -1779,21 +1540,7 @@ const locationModal =
             onClick={(e) =>
               e.stopPropagation()
             }
-            className="
-              relative
-              w-full
-              max-w-[820px]
-              h-[455px]
-              max-h-[calc(100vh-40px)]
-              rounded-[25px]
-              border
-              border-[#a77b35]
-              bg-[#080b0a]
-              shadow-[0_30px_90px_rgba(0,0,0,0.70)]
-              overflow-hidden
-              flex
-              flex-col
-            "
+            className="relative w-full max-w-[820px] h-[455px] max-h-[calc(100vh-40px)] rounded-[25px] border border-[#a77b35] bg-[#080b0a] shadow-[0_30px_90px_rgba(0,0,0,0.70)] overflow-hidden flex flex-col"
           >
             {/* =================================================
                 CLOSE BUTTON
@@ -1807,26 +1554,7 @@ const locationModal =
                 )
               }
               aria-label="Close location directory"
-              className="
-                absolute
-                right-4
-                top-4
-                z-30
-                w-[42px]
-                h-[42px]
-                rounded-full
-                bg-[#171a19]
-                border
-                border-white/[0.025]
-                text-white/65
-                flex
-                items-center
-                justify-center
-                transition-all
-                duration-200
-                hover:bg-[#222624]
-                hover:text-white
-              "
+              className="absolute right-4 top-4 z-30 w-[42px] h-[42px] rounded-full bg-[#171a19] border border-white/[0.025] text-white/65 flex items-center justify-center transition-all duration-200 hover:bg-[#222624] hover:text-white"
             >
               <X
                 size={21}
@@ -1839,55 +1567,22 @@ const locationModal =
             ================================================== */}
 
             <div
-              className="
-                relative
-                shrink-0
-                px-5
-                pt-5
-                pb-3
-                sm:px-6
-                sm:pt-5
-                sm:pb-3
-              "
+              className="relative shrink-0 px-5 pt-5 pb-3 sm:px-6 sm:pt-5 sm:pb-3"
             >
               <div
-                className="
-                  text-[#c89d58]
-                  text-[10px]
-                  sm:text-[11px]
-                  font-semibold
-                  uppercase
-                  tracking-[0.24em]
-                  leading-none
-                  mb-2.5
-                "
+                className="text-[#c89d58] text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.24em] leading-none mb-2.5"
               >
                 Location Directory
               </div>
 
               <h3
-                className="
-                  pr-14
-                  text-white
-                  text-[29px]
-                  sm:text-[32px]
-                  font-medium
-                  tracking-[-0.03em]
-                  leading-[1]
-                "
+                className="pr-14 text-white text-[29px] sm:text-[32px] font-medium tracking-[-0.03em] leading-[1]"
               >
                 Select Location
               </h3>
 
               <p
-                className="
-                  text-[#929997]
-                  text-[14px]
-                  sm:text-[15px]
-                  font-normal
-                  mt-2
-                  leading-[1.2]
-                "
+                className="text-[#929997] text-[14px] sm:text-[15px] font-normal mt-2 leading-[1.2]"
               >
                 Browse locations by
                 hierarchy
@@ -1899,38 +1594,15 @@ const locationModal =
             ================================================== */}
 
             <div
-              className="
-                shrink-0
-                px-5
-                sm:px-6
-                pb-3.5
-              "
+              className="shrink-0 px-5 sm:px-6 pb-3.5"
             >
               <div
-                className="
-                  relative
-                  w-full
-                  h-[62px]
-                  rounded-[21px]
-                  border
-                  border-[#a77b35]
-                  bg-[#101413]
-                  transition-all
-                  duration-200
-                  focus-within:border-[#c89d58]
-                  focus-within:shadow-[0_0_0_1px_rgba(200,157,88,0.10)]
-                "
+                className="relative w-full h-[62px] rounded-[21px] border border-[#a77b35] bg-[#101413] transition-all duration-200 focus-within:border-[#c89d58] focus-within:shadow-[0_0_0_1px_rgba(200,157,88,0.10)]"
               >
                 <Search
                   size={23}
                   strokeWidth={1.7}
-                  className="
-                    absolute
-                    left-4.5
-                    top-1/2
-                    -translate-y-1/2
-                    text-white
-                  "
+                  className="absolute left-4.5 top-1/2 -translate-y-1/2 text-white"
                 />
 
                 <input
@@ -1944,21 +1616,7 @@ const locationModal =
                   placeholder="Search location..."
                   aria-label="Search location"
                   autoComplete="off"
-                  className="
-                    w-full
-                    h-full
-                    rounded-[21px]
-                    bg-transparent
-                    pl-[56px]
-                    pr-5
-                    text-white
-                    text-[15px]
-                    sm:text-[16px]
-                    font-normal
-                    outline-none
-                    placeholder:text-[#858b89]
-                    placeholder:font-normal
-                  "
+                  className="w-full h-full rounded-[21px] bg-transparent pl-[56px] pr-5 text-white text-[15px] sm:text-[16px] font-normal outline-none placeholder:text-[#858b89] placeholder:font-normal"
                 />
               </div>
             </div>
@@ -1968,12 +1626,7 @@ const locationModal =
             ================================================== */}
 
             <div
-              className="
-                flex-1
-                min-h-0
-                overflow-y-auto
-                overscroll-contain
-              "
+              className="flex-1 min-h-0 overflow-y-auto overscroll-contain"
               style={{
                 scrollbarWidth: "thin",
                 scrollbarColor:
@@ -2086,22 +1739,10 @@ const locationModal =
 
                           {isChild && (
                             <div
-                              className="
-                                absolute
-                                left-5
-                                sm:left-6
-                                top-0
-                                bottom-0
-                                flex
-                                items-center
-                              "
+                              className="absolute left-5 sm:left-6 top-0 bottom-0 flex items-center"
                             >
                               <div
-                                className="
-                                  h-[34px]
-                                  w-px
-                                  bg-white/[0.10]
-                                "
+                                className="h-[34px] w-px bg-white/[0.10]"
                               />
                             </div>
                           )}
@@ -2144,10 +1785,7 @@ const locationModal =
                           ====================================== */}
 
                           <div
-                            className="
-                              min-w-0
-                              flex-1
-                            "
+                            className="min-w-0 flex-1"
                           >
                             <p
                               className={`
@@ -2167,14 +1805,7 @@ const locationModal =
                             {isChild &&
                               hierarchyParent && (
                                 <p
-                                  className="
-                                    mt-1
-                                    truncate
-                                    text-[12px]
-                                    sm:text-[13px]
-                                    font-normal
-                                    text-[#737b78]
-                                  "
+                                  className="mt-1 truncate text-[12px] sm:text-[13px] font-normal text-[#737b78]"
                                 >
                                   {hierarchyParent}
                                 </p>
@@ -2182,13 +1813,7 @@ const locationModal =
 
                             {isRoot && (
                               <p
-                                className="
-                                  mt-1
-                                  text-[12px]
-                                  sm:text-[13px]
-                                  font-normal
-                                  text-[#737b78]
-                                "
+                                className="mt-1 text-[12px] sm:text-[13px] font-normal text-[#737b78]"
                               >
                                 Primary location
                               </p>
@@ -2200,19 +1825,7 @@ const locationModal =
                           ====================================== */}
 
                           <div
-                            className="
-                              shrink-0
-                              w-[34px]
-                              h-[34px]
-                              flex
-                              items-center
-                              justify-center
-                              text-[#c89d58]
-                              group-hover:text-[#e0b86d]
-                              group-hover:translate-x-1
-                              transition-all
-                              duration-200
-                            "
+                            className="shrink-0 w-[34px] h-[34px] flex items-center justify-center text-[#c89d58] group-hover:text-[#e0b86d] group-hover:translate-x-1 transition-all duration-200"
                           >
                             <ArrowRight
                               size={24}
@@ -2230,29 +1843,11 @@ const locationModal =
                 ================================================== */
 
                 <div
-                  className="
-                    min-h-[190px]
-                    flex
-                    items-center
-                    justify-center
-                    px-5
-                  "
+                  className="min-h-[190px] flex items-center justify-center px-5"
                 >
                   <div className="text-center">
                     <div
-                      className="
-                        w-[46px]
-                        h-[46px]
-                        rounded-full
-                        border
-                        border-white/10
-                        bg-white/[0.03]
-                        flex
-                        items-center
-                        justify-center
-                        mx-auto
-                        mb-3
-                      "
+                      className="w-[46px] h-[46px] rounded-full border border-white/10 bg-white/[0.03] flex items-center justify-center mx-auto mb-3"
                     >
                       <Search
                         size={18}
@@ -2262,21 +1857,14 @@ const locationModal =
                     </div>
 
                     <p
-                      className="
-                        text-white/50
-                        text-[14px]
-                      "
+                      className="text-white/50 text-[14px]"
                     >
                       No locations found
                     </p>
 
                     {locationSearch && (
                       <p
-                        className="
-                          mt-1.5
-                          text-white/25
-                          text-[12px]
-                        "
+                        className="mt-1.5 text-white/25 text-[12px]"
                       >
                         Try another location
                       </p>
@@ -2296,29 +1884,8 @@ const locationModal =
   // PAGE
   // =========================================================
 
-  return (
-    <>
-      <header
-        className={`fixed top-0 left-0 w-full z-[999] transition-all duration-500 ${
-          lightNavbar
-            ? "bg-[#0b0b0b]/95 backdrop-blur-xl border-b border-white/10"
-            : "bg-transparent"
-        }`}
-      >
-        <div className="max-w-[1450px] mx-auto px-5 xl:px-8">
-          <div className="h-[72px] flex items-center justify-between">
-
-            {/* ================================================= */}
-            {/* LEFT */}
-            {/* ================================================= */}
-
-            <div className="flex items-center gap-10">
-
-              {/* ================================================= */}
-              {/* LOGO */}
-              {/* ================================================= */}
-
-             <Link
+  const renderBrand = () => (
+<Link
   href="/"
   aria-label="Property Bouquet"
   className="flex items-center shrink-0 select-none"
@@ -2326,24 +1893,15 @@ const locationModal =
   {/* ORIGINAL LOGO ICON */}
 
   <div
-    className="
-      relative
-      w-[27px]
-      h-[33px]
-      sm:w-[30px]
-      sm:h-[36px]
-      xl:w-[35px]
-      xl:h-[42px]
-      shrink-0
-    "
+    className="relative w-[30px] h-[40px] sm:w-[33px] sm:h-[44px] xl:w-[39px] xl:h-[52px] shrink-0"
   >
     <Image
       src="/logo.webp"
       alt=""
       fill
       priority
-      sizes="(min-width: 1280px) 49px, (min-width: 640px) 42px, 38px"
-      className="object-contain scale-[1.4]"
+      sizes="(min-width: 1280px) 39px, (min-width: 640px) 33px, 30px"
+      className="object-contain scale-[1.25]"
     />
   </div>
 
@@ -2351,19 +1909,7 @@ const locationModal =
 
   <div
     aria-hidden="true"
-    className="
-      ml-[5px]
-      mr-[9px]
-      sm:ml-[6px]
-      sm:mr-[10px]
-      xl:ml-[7px]
-      xl:mr-[11px]
-      w-[1.5px]
-      h-[26px]
-      sm:h-[28px]
-      xl:h-[35px]
-      shrink-0
-    "
+    className="ml-[8px] mr-[10px] sm:ml-[9px] sm:mr-[11px] xl:ml-[11px] xl:mr-[13px] w-[1.5px] h-[32px] sm:h-[35px] xl:h-[40px] shrink-0"
     style={{
       background:
         "linear-gradient(180deg, #C6A343 0%, #315B26 100%)",
@@ -2380,451 +1926,90 @@ const locationModal =
       justify-center
       select-none
       whitespace-nowrap
-      text-white
+      pb-brand-text
     `}
   >
     <span
-      className="
-        text-[16px]
-        sm:text-[17px]
-        xl:text-[20px]
-        font-bold
-        leading-[0.98]
-        tracking-[-0.015em]
-      "
+      className="text-[16px] sm:text-[17px] xl:text-[22px] font-bold leading-[0.98] tracking-[0em]"
     >
       Property
     </span>
 
     <span
-      className="
-        text-[16px]
-        sm:text-[17px]
-        xl:text-[20px]
-        font-normal
-        leading-[0.98]
-        tracking-[-0.045em]
-      "
+      className="text-[16px] sm:text-[17px] xl:text-[22px] font-normal pb-bouquet leading-[0.98] tracking-[-0.015em]"
     >
       Bouquet
     </span>
   </div>
 </Link>
-              {/* ================================================= */}
-              {/* DESKTOP MENU */}
-              {/* ================================================= */}
+  );
+  const renderCall = () => (<button type="button" className="pb-call" onClick={onConsultationClick}><Phone size={16} strokeWidth={2.2}/>9090 106 101</button>);
+  const renderDesktopItem = (item) => {
+    const dropdownItems = getDesktopDropdownItems(item);
+    const hasDropdown = dropdownItems.length > 0;
+    const open = active === item.title;
+    return (
+      <div key={item.key} className="pb-item" onMouseEnter={() => setActive(hasDropdown ? item.title : null)} onMouseLeave={() => setActive(null)} onKeyDown={(e) => {if(e.key === 'Escape') setActive(null);}} onBlur={(e) => {if(!e.currentTarget.contains(e.relatedTarget)) setActive(null);}}>
+        <div className="pb-trigger" data-open={open}>
+          <Link href={item.href || '/'} onClick={() => setActive(null)}>{item.title}</Link>
+          {hasDropdown && <button type="button" className="pl-1" aria-label={`${open ? 'Close' : 'Open'} ${item.title} menu`} aria-expanded={open} onClick={() => setActive(open ? null : item.title)}><ChevronDown size={14} className={open ? 'rotate-180' : ''}/></button>}
+        </div>
+        <AnimatePresence>{hasDropdown && open && <motion.div className="pb-drop" initial={{opacity:0,y:4}} animate={{opacity:1,y:0}} exit={{opacity:0,y:4}} transition={{duration:.15}}>
+          <div className="pb-panel">{dropdownItems.map((sub) => {
+            const name = String(sub).toLowerCase();
+            const SubIcon = item.key === 'properties' ? (name.includes('apartment') ? Building2 : name.includes('floor') ? Layers : name.includes('villa') ? House : name.includes('plot') ? MapPin : Store) : null;
+            return <button key={sub} type="button" className="pb-sub" onClick={() => {handleDesktopSubNavigation(item,sub);setActive(null);}}>{SubIcon && <SubIcon size={17} className="shrink-0"/>}<span className="flex-1">{sub}</span><ChevronRight size={15} className="shrink-0"/></button>;
+          })}</div>
+        </motion.div>}</AnimatePresence>
+      </div>
+    );
+  };
 
-              <nav className="hidden xl:flex items-center gap-[2px]">
-                {navItems.map((item) => {
-                  const dropdownItems =
-                    getDesktopDropdownItems(
-                      item
-                    );
-
-                  const hasDropdown =
-                    dropdownItems.length >
-                    0;
-
-                  return (
-                    <div
-                      key={
-                        item.title
-                      }
-                      className="relative"
-                      onMouseEnter={() =>
-                        hasDropdown
-                          ? setActive(
-                              item.title
-                            )
-                          : setActive(
-                              null
-                            )
-                      }
-                      onMouseLeave={() =>
-                        setActive(
-                          null
-                        )
-                      }
-                    >
-                      <div className="flex items-center h-9">
-                        <Link
-                          href={
-                            item.href ??
-                            "/"
-                          }
-                          className="
-                            flex
-                            items-center
-                            text-white
-                            hover:text-[#e7c477]
-                            transition-colors duration-200
-                            text-[10px]
-                            xl:text-[12px]
-                            2xl:text-[13px]
-                            font-semibold
-                            tracking-[0.045em]
-                            drop-shadow-[0_1px_5px_rgba(0,0,0,0.85)]
-                            pl-2.5
-                          "
-                        >
-                          {
-                            item.title
-                          }
-                        </Link>
-
-                        {hasDropdown && (
-                          <button
-                            type="button"
-                            aria-label={`${active === item.title ? "Close" : "Open"} ${item.title} menu`}
-                            aria-expanded={active === item.title}
-                            onClick={() =>
-                              setActive(
-                                active ===
-                                  item.title
-                                  ? null
-                                  : item.title
-                              )
-                            }
-                            className="
-                              px-1
-                              text-white
-                              drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)]
-                              hover:text-[#e7c477]
-                            "
-                          >
-                            <ChevronDown
-                              size={
-                                14
-                              }
-                              className={`transition duration-300 ${
-                                active ===
-                                item.title
-                                  ? "rotate-180"
-                                  : ""
-                              }`}
-                            />
-                          </button>
-                        )}
-                      </div>
-
-                      {/* DESKTOP DROPDOWN */}
-
-                      <AnimatePresence>
-                        {hasDropdown &&
-                          active ===
-                            item.title && (
-                            <motion.div
-                              initial={{
-                                opacity: 0,
-                                y: 12,
-                              }}
-                              animate={{
-                                opacity: 1,
-                                y: 0,
-                              }}
-                              exit={{
-                                opacity: 0,
-                                y: 8,
-                              }}
-                              transition={{
-                                duration: 0.2,
-                              }}
-                              className="
-                                absolute
-                                top-[48px]
-                                left-0
-                                w-[240px]
-                              "
-                            >
-                              <div
-                                className="
-                                  rounded-[22px]
-                                  border
-                                  border-white/10
-                                  bg-[#0b0b0b]/95
-                                  backdrop-blur-2xl
-                                  p-3
-                                  shadow-[0_20px_80px_rgba(0,0,0,0.4)]
-                                "
-                              >
-                                <div className="space-y-1">
-                                  {dropdownItems.map(
-                                    (
-                                      sub
-                                    ) => (
-                                      <button
-                                        key={
-                                          sub
-                                        }
-                                        type="button"
-                                        onClick={() =>
-                                          handleDesktopSubNavigation(
-                                            item,
-                                            sub
-                                          )
-                                        }
-                                        className="
-                                          w-full
-                                          text-left
-                                          px-4
-                                          py-3
-                                          rounded-xl
-                                          text-white/75
-                                          hover:bg-white/5
-                                          hover:text-[#d6aa53]
-                                          transition
-                                          text-[13px]
-                                        "
-                                      >
-                                        {
-                                          sub
-                                        }
-                                      </button>
-                                    )
-                                  )}
-                                </div>
-                              </div>
-                            </motion.div>
-                          )}
-                      </AnimatePresence>
-                    </div>
-                  );
-                })}
-              </nav>
-            </div>
-
-            {/* ================================================= */}
-            {/* RIGHT */}
-            {/* ================================================= */}
-
-            <div className="flex items-center gap-3 relative">
-
-              {/* CONSULTATION */}
-
-              <button
-                type="button"
-                onClick={
-                  onConsultationClick
-                }
-                className="
-                  hidden
-                  lg:flex
-                  items-center
-                  gap-2
-                  h-[44px]
-                  px-4
-                  rounded-xl
-                  bg-gradient-to-b
-                  from-[#d9b061]
-                  to-[#b8862e]
-                  text-black
-                  shadow-[0_10px_35px_rgba(0,0,0,0.35)]
-                  hover:scale-[1.03]
-                  transition
-                "
-              >
-                <Phone
-                  size={16}
-                  strokeWidth={2.4}
-                />
-
-                <span className="font-bold text-[13px] tracking-[0.05em]">
-                  9090 106 101
-                </span>
-              </button>
-
-              {/* DESKTOP ACCOUNT */}
-
-              <div className="relative hidden xl:block">
-                <button
-                  type="button"
-                  aria-label={accountDropdown ? "Close account menu" : "Open account menu"}
-                  aria-expanded={accountDropdown}
-                  onClick={() =>
-                    setAccountDropdown(
-                      !accountDropdown
-                    )
-                  }
-                  className="
-                    w-[46px]
-                    h-[46px]
-                    rounded-full
-                    border
-                    border-[#b8862e]/40
-                    bg-black/30
-                    backdrop-blur-xl
-                    flex
-                    items-center
-                    justify-center
-                    text-[#d9b061]
-                    hover:bg-[#d9b061]
-                    hover:text-black
-                    transition-all
-                    duration-300
-                  "
-                >
-                  <Menu size={18} />
-                </button>
-
-                <AnimatePresence>
-                  {accountDropdown && (
-                    <motion.div
-                      initial={{
-                        opacity: 0,
-                        y: 10,
-                      }}
-                      animate={{
-                        opacity: 1,
-                        y: 0,
-                      }}
-                      exit={{
-                        opacity: 0,
-                        y: 10,
-                      }}
-                      transition={{
-                        duration: 0.2,
-                      }}
-                      className="
-                        absolute
-                        right-0
-                        top-[58px]
-                        w-[260px]
-                        rounded-[24px]
-                        border
-                        border-white/10
-                        bg-[#0b0b0b]/95
-                        backdrop-blur-2xl
-                        p-3
-                        shadow-[0_20px_80px_rgba(0,0,0,0.45)]
-                      "
-                    >
-                      <div className="space-y-3">
-
-                        <div
-                          className="
-                            rounded-2xl
-                            border
-                            border-[#d9b061]/20
-                            bg-gradient-to-br
-                            from-[#d9b061]/10
-                            via-transparent
-                            to-transparent
-                            p-5
-                          "
-                        >
-                          <p className="text-white text-base font-semibold">
-                            Welcome to Property Bouquet
-                          </p>
-
-                          <p className="text-white/60 text-sm mt-2 leading-6">
-                            India's luxury real estate marketplace
-                            for premium buyers, investors and
-                            property owners.
-                          </p>
-                        </div>
-
-                        <Link
-                          href="/auth"
-                          className="
-                            flex
-                            items-center
-                            justify-center
-                            h-[48px]
-                            rounded-xl
-                            border
-                            border-white/10
-                            text-white
-                            hover:bg-white/5
-                            hover:text-[#d9b061]
-                            transition
-                          "
-                        >
-                          Login
-                        </Link>
-
-                        <Link
-                          href="/auth"
-                          className="
-                            flex
-                            items-center
-                            justify-center
-                            h-[48px]
-                            rounded-xl
-                            bg-white
-                            text-black
-                            font-semibold
-                            hover:scale-[1.02]
-                            transition
-                          "
-                        >
-                          Create Account
-                        </Link>
-
-                        <Link
-                          href="/contact"
-                          className="
-                            flex
-                            items-center
-                            justify-center
-                            h-[48px]
-                            rounded-xl
-                            border
-                            border-white/10
-                            text-white
-                            hover:bg-white/5
-                            hover:text-[#d9b061]
-                            transition
-                          "
-                        >
-                          Contact Us
-                        </Link>
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-
-              {/* MOBILE MENU */}
-
-              <button
-                type="button"
-                aria-label={mobileMenuOpen ? "Close mobile navigation" : "Open mobile navigation"}
-                aria-expanded={mobileMenuOpen}
-                onClick={() => {
-                  setMobileMenuOpen(
-                    !mobileMenuOpen
-                  );
-
-                  setMobileDropdown(
-                    null
-                  );
-                }}
-                className="
-                  xl:hidden
-                  w-[46px]
-                  h-[46px]
-                  rounded-full
-                  border
-                  border-[#b8862e]/40
-                  bg-black/30
-                  backdrop-blur-xl
-                  flex
-                  items-center
-                  justify-center
-                  text-[#d9b061]
-                  hover:bg-[#d9b061]
-                  hover:text-black
-                  transition-all
-                  duration-300
-                "
-              >
-                {mobileMenuOpen ? (
-                  <X size={18} />
-                ) : (
-                  <Menu size={18} />
-                )}
-              </button>
-            </div>
+  return (
+    <>
+      <header className="pb-light-header fixed top-0 left-0 w-full z-[999]" data-solid={forceSolid || scrolled || mobileMenuOpen}>
+        <style>{`
+          .pb-light-header { border-radius:0; isolation:isolate; }
+          .pb-light-header::before { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; border-radius:inherit; background:linear-gradient(110deg,#f6f0e5 0%,#fffdf9 48%,#e0ebd7 100%); opacity:0; transition:opacity .35s ease; }
+          .pb-light-header::after { content:""; position:absolute; inset:0; z-index:-2; pointer-events:none; border-radius:inherit; background:linear-gradient(110deg,rgba(5,30,24,.25) 0%,rgba(12,37,30,.18) 50%,rgba(5,25,21,.25) 100%); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); box-shadow:0 5px 24px rgba(0,0,0,.15); border-bottom:1px solid rgba(255,255,255,.18); }
+          .pb-light-header[data-solid=false]::after { opacity:0; backdrop-filter:none; -webkit-backdrop-filter:none; }
+          .pb-light-header[data-solid=true]::before { opacity:1; box-shadow:0 8px 24px rgba(66,55,24,.13); }
+          .pb-light-header .pb-brand-text,.pb-light-header .pb-mobile-trigger { color:#073b29; }
+          .pb-light-header .pb-bouquet { color:#b78012; }
+          .pb-light-header[data-solid=false] .pb-trigger,.pb-light-header[data-solid=false] .pb-brand-text,.pb-light-header[data-solid=false] .pb-mobile-trigger { color:#fff; text-shadow:0 1px 4px rgba(0,0,0,.85),0 0 8px rgba(0,0,0,.35); }
+          .pb-light-header[data-solid=false] .pb-bouquet { color:#f2cd78; }
+          .pb-light-header[data-solid=false] .pb-brand { border-color:rgba(255,255,255,.35); }
+          .pb-light-header[data-solid=false] .pb-trigger:hover,.pb-light-header[data-solid=false] .pb-trigger[data-open=true] { background:rgba(255,255,255,.14); }
+          .pb-light-header .pb-desktop { display:none; }
+          .pb-light-header .pb-compact { display:flex; }
+          @media(min-width:1280px) {
+            .pb-light-header .pb-desktop { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; height:68px; padding:0 clamp(16px,2.5vw,44px); }
+            .pb-light-header .pb-compact { display:none; }
+          }
+          .pb-light-header .pb-side { display:flex; align-items:center; justify-content:space-between; gap:clamp(2px,.55vw,12px); min-width:0; }
+          .pb-light-header .pb-left { padding-right:clamp(8px,1.5vw,26px); }
+          .pb-light-header .pb-right { padding-left:clamp(8px,1.5vw,26px); }
+          .pb-light-header .pb-brand { display:flex; align-items:center; justify-content:center; padding:0 clamp(10px,2vw,34px); border-left:1px solid #bfd3b4; border-right:1px solid #bfd3b4; }
+          .pb-light-header .pb-item { position:relative; flex-shrink:0; }
+          .pb-light-header .pb-trigger { display:flex; align-items:center; border-radius:999px; padding:0 clamp(3px,.55vw,10px); height:34px; color:#092b20; white-space:nowrap; font-size:clamp(10px,.98vw,15px); font-weight:600; letter-spacing:-.025em; }
+          .pb-light-header .pb-trigger:hover,.pb-light-header .pb-trigger[data-open=true] { background:#e3efd7; }
+          .pb-light-header .pb-drop { position:absolute; top:100%; left:0; width:clamp(240px,17vw,290px); padding-top:8px; z-index:1001; white-space:normal; }
+          .pb-light-header .pb-right .pb-drop { left:auto; right:0; }
+          .pb-light-header .pb-panel { display:flex; flex-direction:column; gap:2px; padding:9px; border-radius:17px; background:#fffefa; border:1px solid #f0eee8; box-shadow:0 12px 30px rgba(35,45,30,.15); max-height:65vh; overflow-y:auto; }
+          .pb-light-header .pb-sub { display:flex; align-items:center; gap:10px; width:100%; padding:9px 10px; border-radius:8px; color:#102e23; text-align:left; font-size:clamp(13px,1vw,16px); font-weight:500; text-transform:capitalize; }
+          .pb-light-header .pb-sub:hover,.pb-light-header .pb-sub:focus-visible { background:#e5efd8; }
+          .pb-light-header .pb-call { display:flex; align-items:center; justify-content:center; gap:7px; white-space:nowrap; flex-shrink:0; border-radius:999px; padding:0 clamp(8px,1vw,17px); height:34px; background:linear-gradient(180deg,#f8d77e,#dca52e); color:#171508; font-size:clamp(10px,.95vw,15px); font-weight:700; border:1px solid #edc46b; }
+        `}</style>
+        <div className="pb-desktop">
+          <nav aria-label="Property navigation" className="pb-side pb-left">{navItems.slice(0,4).map(renderDesktopItem)}</nav>
+          <div className="pb-brand">{renderBrand()}</div>
+          <nav aria-label="More navigation" className="pb-side pb-right">{navItems.slice(4).map(renderDesktopItem)}{renderCall()}</nav>
+        </div>
+        <div className="pb-compact h-[60px] px-5 items-center justify-between gap-3">
+          {renderBrand()}
+          <div className="flex items-center gap-3">
+            <button type="button" className="pb-call" onClick={onConsultationClick}><Phone size={16}/><span className="hidden sm:inline">9090 106 101</span></button>
+            <button type="button" aria-expanded={mobileMenuOpen} onClick={() => {setMobileMenuOpen(!mobileMenuOpen);setMobileDropdown(null);}} className="rounded-full border border-[#bfd3b4] px-3 py-2 pb-mobile-trigger text-sm font-semibold">{mobileMenuOpen ? 'Close' : 'Menu'}</button>
           </div>
         </div>
 
@@ -2848,14 +2033,7 @@ const locationModal =
                 onClick={
                   closeMobileMenu
                 }
-                className="
-                  fixed
-                  inset-0
-                  bg-black/70
-                  backdrop-blur-md
-                  z-[998]
-                  xl:hidden
-                "
+                className="fixed inset-0 bg-black/70 backdrop-blur-md z-[998] xl:hidden"
               />
 
               <motion.div
@@ -2873,44 +2051,15 @@ const locationModal =
                   damping: 28,
                   stiffness: 250,
                 }}
-                className="
-                  fixed
-                  top-0
-                  right-0
-                  h-screen
-                  w-[90%]
-                  max-w-[380px]
-                  bg-[#0b0b0b]
-                  border-l
-                  border-white/10
-                  z-[999]
-                  overflow-y-auto
-                  xl:hidden
-                "
+                className="fixed top-0 right-0 h-screen w-[90%] max-w-[380px] bg-[#0b0b0b] border-l border-white/10 z-[999] overflow-y-auto xl:hidden"
               >
                 {/* HEADER */}
 
                 <div
-                  className="
-                    sticky
-                    top-0
-                    z-30
-                    bg-[#0b0b0b]
-                    border-b
-                    border-white/10
-                    px-6
-                    py-5
-                    flex
-                    items-center
-                    justify-between
-                  "
+                  className="sticky top-0 z-30 bg-[#0b0b0b] border-b border-white/10 px-6 py-5 flex items-center justify-between"
                 >
                   <h3
-                    className="
-                      text-white
-                      font-semibold
-                      text-lg
-                    "
+                    className="text-white font-semibold text-lg"
                   >
                     Menu
                   </h3>
@@ -2920,16 +2069,7 @@ const locationModal =
                     onClick={
                       closeMobileMenu
                     }
-                    className="
-                      w-10
-                      h-10
-                      rounded-full
-                      bg-white/5
-                      text-white
-                      flex
-                      items-center
-                      justify-center
-                    "
+                    className="w-10 h-10 rounded-full bg-white/5 text-white flex items-center justify-center"
                     aria-label="Close menu"
                   >
                     <X size={18} />
@@ -3017,18 +2157,7 @@ const locationModal =
                                             sub
                                           )
                                         }
-                                        className="
-                                          block
-                                          w-full
-                                          text-left
-                                          px-4
-                                          py-3
-                                          rounded-xl
-                                          text-white/70
-                                          hover:bg-white/5
-                                          hover:text-[#d6aa53]
-                                          transition
-                                        "
+                                        className="block w-full text-left px-4 py-3 rounded-xl text-white/70 hover:bg-white/5 hover:text-[#d6aa53] transition"
                                       >
                                         {
                                           sub
@@ -3051,24 +2180,7 @@ const locationModal =
                     onClick={
                       onConsultationClick
                     }
-                    className="
-                      w-full
-                      mt-6
-                      h-[52px]
-                      rounded-xl
-                      bg-gradient-to-b
-                      from-[#d9b061]
-                      to-[#b8862e]
-                      text-black
-                      shadow-[0_10px_35px_rgba(0,0,0,0.35)]
-                      hover:scale-[1.02]
-                      transition-all
-                      duration-300
-                      flex
-                      items-center
-                      justify-center
-                      gap-2
-                    "
+                    className="w-full mt-6 h-[52px] rounded-xl bg-gradient-to-b from-[#d9b061] to-[#b8862e] text-black shadow-[0_10px_35px_rgba(0,0,0,0.35)] hover:scale-[1.02] transition-all duration-300 flex items-center justify-center gap-2"
                   >
                     <Phone
                       size={18}
@@ -3089,16 +2201,7 @@ const locationModal =
                         onClick={
                           closeMobileMenu
                         }
-                        className="
-                          h-[48px]
-                          rounded-xl
-                          border
-                          border-white/10
-                          flex
-                          items-center
-                          justify-center
-                          text-white
-                        "
+                        className="h-[48px] rounded-xl border border-white/10 flex items-center justify-center text-white"
                       >
                         Login
                       </Link>
@@ -3108,16 +2211,7 @@ const locationModal =
                         onClick={
                           closeMobileMenu
                         }
-                        className="
-                          h-[48px]
-                          rounded-xl
-                          bg-white
-                          text-black
-                          font-semibold
-                          flex
-                          items-center
-                          justify-center
-                        "
+                        className="h-[48px] rounded-xl bg-white text-black font-semibold flex items-center justify-center"
                       >
                         Sign Up
                       </Link>
@@ -3128,16 +2222,7 @@ const locationModal =
                       onClick={
                         closeMobileMenu
                       }
-                      className="
-                        h-[48px]
-                        rounded-xl
-                        border
-                        border-white/10
-                        flex
-                        items-center
-                        justify-center
-                        text-white
-                      "
+                      className="h-[48px] rounded-xl border border-white/10 flex items-center justify-center text-white"
                     >
                       Contact Us
                     </Link>
