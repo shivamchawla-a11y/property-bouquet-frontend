@@ -13,6 +13,13 @@ import {
 
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
+import { Poppins } from "next/font/google";
+
+const logoFont = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "700"],
+  display: "swap",
+});
 
 // =========================================================
 // MOBILE NAVIGATION ITEMS
@@ -546,56 +553,7 @@ const propertyTypes = Array.isArray(navData.propertyTypes)
   // MOBILE MAIN ITEM CLICK
   // =========================================================
 
-  const handleMobileItemClick = (
-    item
-  ) => {
-    // Tools main button
-    if (
-      item.key === "tools"
-    ) {
-      closeMobileMenu();
 
-      router.push("/#tools");
-
-      return;
-    }
-
-    // Direct links
-    if (
-      item.key === "about" ||
-      item.key === "contact"
-    ) {
-      closeMobileMenu();
-
-      router.push(
-        item.href
-      );
-
-      return;
-    }
-
-    // No dropdown
-    if (
-      !item.items ||
-      item.items.length === 0
-    ) {
-      closeMobileMenu();
-
-      router.push(
-        item.href || "/"
-      );
-
-      return;
-    }
-
-    // Toggle dropdown
-    setMobileDropdown(
-      mobileDropdown ===
-        item.title
-        ? null
-        : item.title
-    );
-  };
 
   // =========================================================
   // RENDER
@@ -638,67 +596,94 @@ const propertyTypes = Array.isArray(navData.propertyTypes)
             <Link
               href="/"
               onClick={closeMobileMenu}
-              className="
-                flex
-                items-center
-                gap-2.5
-                shrink-0
-              "
+              aria-label="Property Bouquet"
+              className="flex items-center shrink-0 select-none"
             >
-              <Image
-                src="/logo.webp"
-                alt="Property Bouquet"
-                width={42}
-                height={42}
-                priority
+              {/* ORIGINAL LOGO ICON */}
+
+              <div
                 className="
-                  w-[40px]
-                  h-[40px]
-                  object-contain
-                  drop-shadow-[0_4px_12px_rgba(0,0,0,.35)]
+                  relative
+                  w-[27px]
+                  h-[33px]
+                  sm:w-[30px]
+                  sm:h-[36px]
+                  xl:w-[35px]
+                  xl:h-[42px]
+                  shrink-0
                 "
+              >
+                <Image
+                  src="/logo.webp"
+                  alt=""
+                  fill
+                  priority
+                  sizes="(min-width: 1280px) 49px, (min-width: 640px) 42px, 38px"
+                  className="object-contain scale-[1.4]"
+                />
+              </div>
+
+              {/* VERTICAL SEPARATOR */}
+
+              <div
+                aria-hidden="true"
+                className="
+                  ml-[5px]
+                  mr-[9px]
+                  sm:ml-[6px]
+                  sm:mr-[10px]
+                  xl:ml-[7px]
+                  xl:mr-[11px]
+                  w-[1.5px]
+                  h-[26px]
+                  sm:h-[28px]
+                  xl:h-[35px]
+                  shrink-0
+                "
+                style={{
+                  background:
+                    "linear-gradient(180deg, #C6A343 0%, #315B26 100%)",
+                }}
               />
 
-              <div className="flex flex-col leading-none">
+              {/* BRAND TYPOGRAPHY */}
+
+              <div
+                className={`
+                  ${logoFont.className}
+                  flex
+                  flex-col
+                  justify-center
+                  select-none
+                  whitespace-nowrap
+                  text-white
+                `}
+              >
+                <span
+                  className="
+                    text-[16px]
+                    sm:text-[17px]
+                    xl:text-[20px]
+                    font-bold
+                    leading-[0.98]
+                    tracking-[-0.015em]
+                  "
+                >
+                  Property
+                </span>
 
                 <span
                   className="
-                    text-white
                     text-[16px]
-                    font-light
-                    tracking-[0.08em]
-                    uppercase
+                    sm:text-[17px]
+                    xl:text-[20px]
+                    font-normal
+                    leading-[0.98]
+                    tracking-[-0.045em]
                   "
-                  style={{
-                    fontFamily:
-                      "Cormorant Garamond, serif",
-                  }}
                 >
-                  PROPERTY
+                  Bouquet
                 </span>
-
-                <div className="flex items-center gap-1.5 mt-[3px]">
-
-                  <span
-                    className="
-                      h-px
-                      w-4
-                      bg-[#D4AF37]
-                    "
-                  />
-
-                  <span
-                    className="
-                      text-[#D4AF37]
-                      text-[7px]
-                      tracking-[0.32em]
-                      font-semibold
-                    "
-                  >
-                    BOUQUET
-                  </span>
-
-                </div>
               </div>
             </Link>
 
@@ -859,47 +844,99 @@ const propertyTypes = Array.isArray(navData.propertyTypes)
                 "
               >
 
-                <div className="flex items-center gap-3">
+                <Link
+                  href="/"
+                  onClick={closeMobileMenu}
+                  aria-label="Property Bouquet"
+                  className="flex items-center shrink-0 select-none"
+                >
+                  {/* ORIGINAL LOGO ICON */}
 
-                  <Image
-                    src="/logo.webp"
-                    alt="Property Bouquet"
-                    width={38}
-                    height={38}
+                  <div
                     className="
-                      w-[36px]
-                      h-[36px]
-                      object-contain
+                      relative
+                      w-[27px]
+                      h-[33px]
+                      sm:w-[30px]
+                      sm:h-[36px]
+                      xl:w-[35px]
+                      xl:h-[42px]
+                      shrink-0
                     "
-                  />
-
-                  <div>
-
-                    <p
-                      className="
-                        text-[#c89d58]
-                        text-[8px]
-                        uppercase
-                        tracking-[3px]
-                        mb-1
-                      "
-                    >
-                      Property Bouquet
-                    </p>
-
-                    <h3
-                      className="
-                        text-white
-                        text-[17px]
-                        font-medium
-                      "
-                    >
-                      Menu
-                    </h3>
-
+                  >
+                    <Image
+                      src="/logo.webp"
+                      alt=""
+                      fill
+                      priority
+                      sizes="(min-width: 1280px) 49px, (min-width: 640px) 42px, 38px"
+                      className="object-contain scale-[1.4]"
+                    />
                   </div>
 
-                </div>
+                  {/* VERTICAL SEPARATOR */}
+
+                  <div
+                    aria-hidden="true"
+                    className="
+                      ml-[5px]
+                      mr-[9px]
+                      sm:ml-[6px]
+                      sm:mr-[10px]
+                      xl:ml-[7px]
+                      xl:mr-[11px]
+                      w-[1.5px]
+                      h-[26px]
+                      sm:h-[28px]
+                      xl:h-[35px]
+                      shrink-0
+                    "
+                    style={{
+                      background:
+                        "linear-gradient(180deg, #C6A343 0%, #315B26 100%)",
+                    }}
+                  />
+
+                  {/* BRAND TYPOGRAPHY */}
+
+                  <div
+                    className={`
+                      ${logoFont.className}
+                      flex
+                      flex-col
+                      justify-center
+                      select-none
+                      whitespace-nowrap
+                      text-white
+                    `}
+                  >
+                    <span
+                      className="
+                        text-[16px]
+                        sm:text-[17px]
+                        xl:text-[20px]
+                        font-bold
+                        leading-[0.98]
+                        tracking-[-0.015em]
+                      "
+                    >
+                      Property
+                    </span>
+
+                    <span
+                      className="
+                        text-[16px]
+                        sm:text-[17px]
+                        xl:text-[20px]
+                        font-normal
+                        leading-[0.98]
+                        tracking-[-0.045em]
+                      "
+                    >
+                      Bouquet
+                    </span>
+                  </div>
+                </Link>
 
                 <button
                   type="button"
@@ -959,61 +996,28 @@ const propertyTypes = Array.isArray(navData.propertyTypes)
                             MAIN ITEM
                         ======================================= */}
 
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleMobileItemClick(
-                              item
-                            )
-                          }
-                          className="
-                            w-full
-                            flex
-                            items-center
-                            justify-between
-                            py-[17px]
-                            text-left
-                            text-white
-                            text-[14px]
-                            font-medium
-                            tracking-[0.01em]
-                          "
-                        >
-
-                          <span>
+                        <div className="flex items-center gap-2">
+                          <Link
+                            href={item.href || "/"}
+                            onClick={closeMobileMenu}
+                            className="flex-1 min-w-0 py-5 text-left text-white font-medium text-[14px]"
+                          >
                             {item.title}
-                          </span>
-
+                          </Link>
                           {hasDropdown && (
-                            <span
-                              className="
-                                w-7
-                                h-7
-                                rounded-full
-                                bg-white/[0.04]
-                                border
-                                border-white/[0.06]
-                                flex
-                                items-center
-                                justify-center
-                              "
+                            <button
+                              type="button"
+                              aria-label={`${isOpen ? "Collapse" : "Expand"} ${item.title} submenu`}
+                              aria-expanded={isOpen}
+                              onClick={() => setMobileDropdown((current) => current === item.title ? null : item.title)}
+                              className="w-11 h-11 shrink-0 flex items-center justify-center rounded-full text-white/70 hover:text-[#d6aa53] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#d6aa53]"
                             >
-                              <ChevronDown
-                                size={14}
-                                className={`
-                                  transition-all
-                                  duration-300
-                                  ${
-                                    isOpen
-                                      ? "rotate-180 text-[#d6aa53]"
-                                      : "text-white/55"
-                                  }
-                                `}
-                              />
-                            </span>
+                              <span className="w-7 h-7 rounded-full border border-white/10 bg-white/[0.04] flex items-center justify-center">
+                                <ChevronDown size={15} className={`transition-transform duration-300 ${isOpen ? "rotate-180 text-[#d6aa53]" : ""}`} />
+                              </span>
+                            </button>
                           )}
-
-                        </button>
+                        </div>
 
                         {/* =======================================
                             SUBMENU
