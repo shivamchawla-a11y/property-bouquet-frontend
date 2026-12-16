@@ -354,6 +354,7 @@ export default function HomePage({
 
       <div className="hidden md:block">
         <Navbar
+          forceSolid
           navigationData={navigationData}
           onConsultationClick={openConsultation}
         />
