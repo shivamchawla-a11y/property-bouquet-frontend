@@ -1,20 +1,52 @@
 "use client";
 
 import Image from "next/image";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Building2, Layers, MapPin, House, Lightbulb } from "lucide-react";
 import SearchPanel from "./SearchPanel";
 
 // Keep these destinations aligned with your existing property filters.
-const INSIGHTS_URL = "/blogs";
+const INSIGHTS_URL = "/insights";
+const KNOWLEDGE_URL = "/knowledge";
 const PICKS = [
-  { label: "Apartments", href: "/properties?type=Apartment", Icon: Building2, x: 54, y: 28 },
-  { label: "Builder Floors", href: "/properties?type=Builder%20Floor", Icon: Layers, x: 28, y: 42 },
-  { label: "Plots", href: "/properties?type=Plot", Icon: MapPin, x: 78, y: 42 },
-  { label: "Villas", href: "/properties?type=Villa", Icon: House, x: 54, y: 59 },
+  { label: "Apartments", type: "apartments", aliases: ["apartments", "apartment"], Icon: Building2, x: 54, y: 28 },
+  { label: "Builder Floors", type: "builder floors", aliases: ["builder floors", "builder floor", "independent floors", "independent floor"], Icon: Layers, x: 28, y: 42 },
+  { label: "Plots", type: "plots", aliases: ["plots", "plot", "residential plots", "residential plot"], Icon: MapPin, x: 78, y: 42 },
+  { label: "Villas", type: "villas", aliases: ["villas", "villa"], Icon: House, x: 54, y: 59 },
 ];
 
+const normalizeType = (value) => String(value || "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+
+function getPropertyHref(pick, propertyTypes) {
+  if (pick.type === "apartments") return "/properties?propertyType=apartments";
+  const matched = pick.aliases.map(normalizeType)
+    .map((alias) => propertyTypes.find((type) => normalizeType(type) === alias))
+    .find(Boolean);
+  return `/properties?propertyType=${encodeURIComponent(matched || pick.type)}`;
+}
+
 export default function HeroSection() {
+  const [propertyTypes, setPropertyTypes] = useState([]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function loadPropertyTypes() {
+      try {
+        const response = await fetch("/api/navigation/home", { signal: controller.signal });
+        if (!response.ok) return;
+        const result = await response.json();
+        if (result?.success && Array.isArray(result?.data?.propertyTypes) && !controller.signal.aborted) {
+          setPropertyTypes(result.data.propertyTypes.filter((type) => typeof type === "string" && type.trim()));
+        }
+      } catch (error) {
+        if (error?.name !== "AbortError") console.error("Hero navigation error:", error);
+      }
+    }
+    loadPropertyTypes();
+    return () => controller.abort();
+  }, []);
+
   return (
     <section className="relative z-[10] overflow-visible bg-[#faf9f4] text-[#17342d]">
       <div className="relative isolate overflow-hidden bg-[#fbefe1]">
@@ -36,12 +68,16 @@ export default function HeroSection() {
           {/* Cropped artwork and links use exactly the same aspect ratio. */}
           <div className="relative mt-5 aspect-[1008/915] w-full max-w-[560px] md:absolute md:bottom-[36px] md:right-[2.5%] md:mt-0 md:w-[min(53%,calc(clamp(470px,44vw,680px)*1.1016-110px))] md:max-w-none">
             <Image src="/images/bouquet-refined.webp" alt="A bouquet featuring apartments, builder floors, plots and villas" fill priority sizes="(max-width: 767px) 95vw, 53vw" className="object-contain [mask-image:linear-gradient(to_right,transparent,black_7%,black_96%,transparent)]" />
-            {PICKS.map(({ label, href, Icon, x, y }) => (
+            {PICKS.map((pick) => {
+              const { label, Icon, x, y } = pick;
+              const href = getPropertyHref(pick, propertyTypes);
+              return (
               <Link key={label} href={href} style={{ left: `${x}%`, top: `${y}%` }} className="absolute z-10 inline-flex min-h-[32px] -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-1 whitespace-nowrap rounded-full px-1.5 py-1 text-[clamp(10px,1.15vw,19px)] font-semibold tracking-[-0.025em] text-[#103e2d] transition-colors hover:bg-[#fff8e8]/90 hover:text-[#98701b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#174c38]">
                 <Icon className="h-[1.25em] w-[1.25em] shrink-0" aria-hidden="true" />{label}
               </Link>
-            ))}
-            <Link href={INSIGHTS_URL} style={{ left: "71%", top: "88%" }} className="absolute z-10 flex w-[17%] -translate-x-1/2 -translate-y-1/2 rotate-[12deg] items-center gap-1 text-[clamp(8px,0.85vw,13px)] font-semibold leading-tight text-[#17342d] hover:underline focus-visible:ring-2 focus-visible:ring-[#174c38]">
+              );
+            })}
+            <Link href={KNOWLEDGE_URL} style={{ left: "71%", top: "88%" }} className="absolute z-10 flex w-[17%] -translate-x-1/2 -translate-y-1/2 rotate-[12deg] items-center gap-1 text-[clamp(8px,0.85vw,13px)] font-semibold leading-tight text-[#17342d] hover:underline focus-visible:ring-2 focus-visible:ring-[#174c38]">
               <Lightbulb className="h-[1.2em] w-[1.2em] shrink-0" aria-hidden="true" /> Real Estate Knowledge &amp; Insights
             </Link>
           </div>
