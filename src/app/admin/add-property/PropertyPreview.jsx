@@ -8,6 +8,7 @@ import useEmblaCarousel from "embla-carousel-react";
 import Autoplay from "embla-carousel-autoplay";
 import { useRef } from "react";
 import { Bath, Bed, ChevronLeft, ChevronRight, WalletCards } from "lucide-react";
+import { parseFragment } from "parse5";
 
 const API = "/api";
 
@@ -7315,35 +7316,246 @@ else {
                       ANSWER
                   ================================================= */}
 
-                  <div className="px-5 sm:px-6 md:px-7 pb-6 md:pb-7 border-t border-[#ece3d8]">
+                  <div className="px-5 sm:px-6 md:px-7 pb-6 md:pb-7 border-t border-[#ece3d8] w-full max-w-full min-w-0">
+  {(() => {
+    const answer = typeof f.answer === "string" ? f.answer.trim() : "";
 
-                    {(() => {
+    // ReactQuill may store regular spaces as NBSP characters or HTML entities.
+    // Normalize text after parsing so rich-text markup and link URLs stay intact.
+    const normalizeText = (text = "") =>
+      text
+        .replace(/[\u00a0\u202f\u2007]/g, " ")
+        .replace(/\r\n?/g, "\n");
 
-                      const answer = f.answer || "";
+    const normalizePlainText = (text = "") =>
+      normalizeText(
+        text.replace(/&nbsp;|&#0*160;|&#x0*a0;/gi, " ")
+      );
 
-                      const isHtml = (text = "") =>
-                        /<\/?[a-z][\s\S]*>/i.test(text);
+    // The same type scale, line height, colours and paragraph spacing
+    // as your working About description (without its Read More truncation).
+    const baseClass = `
+      w-full max-w-full min-w-0
+      text-[14px] leading-7 text-[#505050]
+      sm:text-[15px] sm:leading-7
+      break-normal
+      ![word-break:normal]
+      ![overflow-wrap:break-word]
+      ![hyphens:none]
+    `;
 
-                      return isHtml(answer) ? (
+    const isHtml = /<\/?[a-z][^>]*>/i.test(answer);
 
-                        <div
-                          className="prose-luxury mt-5 whitespace-normal break-words"
-                          dangerouslySetInnerHTML={{
-                            __html: answer,
-                          }}
-                        />
+    if (!isHtml) {
+      return (
+        <p className={`m-0 mt-5 whitespace-pre-line ${baseClass}`}>
+          {normalizePlainText(answer)}
+        </p>
+      );
+    }
 
-                      ) : (
+    // Only these content elements can be created as React elements.
+    const allowedTags = new Set([
+      "div", "p", "span", "strong", "b", "em", "i",
+      "u", "s", "del", "br", "hr", "ul", "ol", "li",
+      "blockquote", "a", "h3", "h4", "h5", "h6",
+      "code", "pre", "sub", "sup",
+    ]);
 
-                        <p className="mt-5 text-[#666] text-[15px] leading-[1.9] whitespace-pre-line break-words">
-                          {answer}
-                        </p>
+    // Remove active content and its descendants completely.
+    const blockedTags = new Set([
+      "script", "style", "iframe", "object", "embed",
+      "template", "noscript", "form", "input", "button",
+      "select", "textarea", "link", "meta", "base",
+      "svg", "math", "img", "video", "audio", "source",
+      "picture",
+    ]);
 
-                      );
+    const safeHref = (value) => {
+      const href = (value || "").trim();
 
-                    })()}
+      if (!href || /[\u0000-\u001f\u007f\\]/.test(href)) {
+        return null;
+      }
 
-                  </div>
+      try {
+        const url = new URL(href, "https://propertybouquet.com/");
+
+        if (
+          !["http:", "https:"].includes(url.protocol) ||
+          url.username ||
+          url.password
+        ) {
+          return null;
+        }
+
+        return href;
+      } catch {
+        return null;
+      }
+    };
+
+    const renderNode = (node, index) => {
+      if (node.nodeName === "#text") {
+        return normalizeText(node.value || "");
+      }
+
+      if (
+        !node.tagName ||
+        node.namespaceURI !== "http://www.w3.org/1999/xhtml"
+      ) {
+        return null;
+      }
+
+      const tag = node.tagName.toLowerCase();
+
+      if (blockedTags.has(tag)) return null;
+
+      const children = (node.childNodes || []).map(renderNode);
+
+      if (!allowedTags.has(tag)) {
+        return (
+          <React.Fragment key={index}>
+            {children}
+          </React.Fragment>
+        );
+      }
+
+      const props = { key: index };
+
+      // Preserve safe links only. Do not copy arbitrary HTML attributes.
+      if (tag === "a") {
+        const href = safeHref(
+          node.attrs?.find((attr) => attr.name === "href")?.value
+        );
+
+        if (!href) {
+          return (
+            <React.Fragment key={index}>
+              {children}
+            </React.Fragment>
+          );
+        }
+
+        props.href = href;
+      }
+
+      // Preserve common editor span formatting, not arbitrary CSS.
+      if (tag === "span") {
+        const inlineStyle =
+          node.attrs?.find((attr) => attr.name === "style")?.value || "";
+
+        const style = {};
+
+        for (const declaration of inlineStyle.split(";")) {
+          const separator = declaration.indexOf(":");
+          if (separator === -1) continue;
+
+          const property = declaration.slice(0, separator).trim().toLowerCase();
+          const value = declaration.slice(separator + 1).trim().toLowerCase();
+
+          if (
+            property === "font-weight" &&
+            /^(normal|bold|[1-9]00)$/.test(value)
+          ) {
+            style.fontWeight = value;
+          }
+
+          if (property === "font-style" && /^(normal|italic)$/.test(value)) {
+            style.fontStyle = value;
+          }
+
+          if (
+            property === "text-decoration" &&
+            /^(none|underline|line-through)$/.test(value)
+          ) {
+            style.textDecoration = value;
+          }
+        }
+
+        if (Object.keys(style).length) props.style = style;
+      }
+
+      if (tag === "pre") props.className = "whitespace-pre-wrap";
+
+      if (tag === "br" || tag === "hr") {
+        return React.createElement(tag, props);
+      }
+
+      return React.createElement(tag, props, children);
+    };
+
+    const fragment = parseFragment(answer);
+
+    return (
+      <div
+        className={`
+          faq-rich-text mt-5 whitespace-normal
+          ${baseClass}
+          [&_*]:![word-break:normal]
+          [&_*]:![overflow-wrap:break-word]
+          [&_*]:![hyphens:none]
+          [&_p]:block
+          [&_p]:w-full
+          [&_p]:max-w-full
+          [&_p]:m-0
+          [&_p]:mb-5
+          [&_p]:p-0
+          [&_p]:!whitespace-normal
+          [&_p:last-child]:mb-0
+          [&_div]:max-w-full
+          [&_div]:!whitespace-normal
+          [&_span]:max-w-full
+          [&_span]:!whitespace-normal
+          [&_strong]:font-semibold
+          [&_strong]:text-[#263832]
+          [&_strong]:!whitespace-normal
+          [&_b]:font-semibold
+          [&_b]:text-[#263832]
+          [&_b]:!whitespace-normal
+          [&_em]:italic
+          [&_em]:!whitespace-normal
+          [&_i]:italic
+          [&_i]:!whitespace-normal
+          [&_h3]:block
+          [&_h3]:max-w-full
+          [&_h3]:whitespace-normal
+          [&_h4]:block
+          [&_h4]:max-w-full
+          [&_h4]:whitespace-normal
+          [&_h5]:block
+          [&_h5]:max-w-full
+          [&_h5]:whitespace-normal
+          [&_h6]:block
+          [&_h6]:max-w-full
+          [&_h6]:whitespace-normal
+          [&_ul]:block
+          [&_ul]:max-w-full
+          [&_ul]:mb-5
+          [&_ul]:pl-6
+          [&_ul]:list-disc
+          [&_ul]:whitespace-normal
+          [&_ol]:block
+          [&_ol]:max-w-full
+          [&_ol]:mb-5
+          [&_ol]:pl-6
+          [&_ol]:list-decimal
+          [&_ol]:whitespace-normal
+          [&_li]:max-w-full
+          [&_li]:mb-1
+          [&_li]:whitespace-normal
+          [&_a]:text-[#A47A2B]
+          [&_a]:underline
+          [&_a]:underline-offset-2
+          [&_a]:!whitespace-normal
+        `}
+      >
+        {fragment.childNodes.map(renderNode)}
+      </div>
+    );
+  })()}
+</div>
+
 
                 </details>
               )
@@ -9373,7 +9585,7 @@ const buildPublicDeveloperSlug = (
                   )}
                   <div className="pb-lead-contact">
                     <a href={leadWhatsAppUrl} target="_blank" rel="noopener noreferrer"><MessageCircle size={13} aria-hidden="true" /> WhatsApp</a>
-                    <a href="tel:+919090106101"><Phone size={13} aria-hidden="true" /> Call Advisor</a>
+                    <a href="tel:+919090106101"><Phone size={13} aria-hidden="true" /> Call +91 9090-106-101 </a>
                   </div>
                 </form>
               </>

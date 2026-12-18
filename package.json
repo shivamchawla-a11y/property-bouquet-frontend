@@ -18,6 +18,7 @@
     "framer-motion": "^12.38.0",
     "lucide-react": "^1.9.0",
     "next": "16.2.4",
+    "parse5": "^8.1.1",
     "quill-table-better": "^1.2.3",
     "rc-slider": "^11.1.9",
     "react": "19.2.4",
