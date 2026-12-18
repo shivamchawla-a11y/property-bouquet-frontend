@@ -80,7 +80,7 @@ const AUTO_CLOSE_DELAY = 5000;
 // Show the invitation after the menu has finished collapsing.
 const WELCOME_MESSAGE_DELAY = 900;
 // Automatically fade out after eight seconds of visible, unpaused time.
-const WELCOME_MESSAGE_DURATION = 7000;
+const WELCOME_MESSAGE_DURATION = 8000;
 
 const PHONE_NUMBER = "919090106101";
 
