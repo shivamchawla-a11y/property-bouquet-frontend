@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 
 import { Poppins } from "next/font/google";
 
@@ -296,6 +296,8 @@ export default function Navbar({
   navigationData = null,
 }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const isHomePage = pathname === "/";
 
   const [active, setActive] = useState(null);
   const [scrolled, setScrolled] = useState(false);
@@ -1967,7 +1969,7 @@ const locationModal =
 
   return (
     <>
-      <header className="pb-light-header fixed top-0 left-0 w-full z-[999]" data-solid={forceSolid || scrolled || mobileMenuOpen}>
+      <header className="pb-light-header fixed top-0 left-0 w-full z-[999]" data-solid={forceSolid || scrolled || mobileMenuOpen} data-home={isHomePage}>
         <style>{`
           .pb-light-header { border-radius:0; isolation:isolate; }
           .pb-light-header::before { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; border-radius:inherit; background:linear-gradient(110deg,#f6f0e5 0%,#fffdf9 48%,#e0ebd7 100%); opacity:0; transition:opacity .35s ease; }
@@ -1976,10 +1978,10 @@ const locationModal =
           .pb-light-header[data-solid=true]::before { opacity:1; box-shadow:0 8px 24px rgba(66,55,24,.13); }
           .pb-light-header .pb-brand-text,.pb-light-header .pb-mobile-trigger { color:#073b29; }
           .pb-light-header .pb-bouquet { color:#b78012; }
-          .pb-light-header[data-solid=false] .pb-trigger,.pb-light-header[data-solid=false] .pb-brand-text,.pb-light-header[data-solid=false] .pb-mobile-trigger { color:#fff; text-shadow:0 1px 4px rgba(0,0,0,.85),0 0 8px rgba(0,0,0,.35); }
-          .pb-light-header[data-solid=false] .pb-bouquet { color:#f2cd78; }
-          .pb-light-header[data-solid=false] .pb-brand { border-color:rgba(255,255,255,.35); }
-          .pb-light-header[data-solid=false] .pb-trigger:hover,.pb-light-header[data-solid=false] .pb-trigger[data-open=true] { background:rgba(255,255,255,.14); }
+          .pb-light-header[data-solid=false][data-home=false] .pb-trigger,.pb-light-header[data-solid=false][data-home=false] .pb-brand-text,.pb-light-header[data-solid=false][data-home=false] .pb-mobile-trigger { color:#fff; text-shadow:0 1px 4px rgba(0,0,0,.85),0 0 8px rgba(0,0,0,.35); }
+          .pb-light-header[data-solid=false][data-home=false] .pb-bouquet { color:#f2cd78; }
+          .pb-light-header[data-solid=false][data-home=false] .pb-brand { border-color:rgba(255,255,255,.35); }
+          .pb-light-header[data-solid=false][data-home=false] .pb-trigger:hover,.pb-light-header[data-solid=false][data-home=false] .pb-trigger[data-open=true] { background:rgba(255,255,255,.14); }
           .pb-light-header .pb-desktop { display:none; }
           .pb-light-header .pb-compact { display:flex; }
           @media(min-width:1280px) {

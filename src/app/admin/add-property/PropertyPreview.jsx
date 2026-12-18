@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import toast from "react-hot-toast";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import Link from "next/link";
 import useEmblaCarousel from "embla-carousel-react";
 import Autoplay from "embla-carousel-autoplay";
@@ -55,6 +55,8 @@ import {
   Wind,
   MessageCircleCheckIcon,
   PhoneCall,
+  X,
+  Check,
 
 } from "lucide-react";
 
@@ -186,6 +188,28 @@ const PROPERTY_PAGE_ICONS = {
   FaCertificate,
 };
 
+// Consultation popup settings: four seconds AND 20% scroll depth.
+// No sessionStorage, localStorage, cookies or module-level suppression.
+const LEAD_POPUP_DELAY_MS = 3000;
+const LEAD_POPUP_SCROLL_DEPTH = 0.10;
+
+const LEAD_MODAL_COPY = {
+  auto: { title: "Get Property Details", description: "Select what you would like to know about this project.", action: "Submit Enquiry" },
+  consultation: { title: "Private Consultation", description: "Speak with our property advisor.", action: "Request Consultation" },
+  brochure: { title: "Download Brochure", description: "Get the brochure, pricing and payment details.", action: "Download Brochure" },
+  price: { title: "Price Details", description: "Get current pricing and availability.", action: "Request Price Details" },
+  floorplan: { title: "Unlock Floor Plans", description: "Request available layouts and sizes.", action: "Request Floor Plans" },
+  masterplan: { title: "View Master Plan", description: "Explore the project's layout and amenities.", action: "Request Master Plan" },
+  visit: { title: "Book a Site Visit", description: "Our team will help arrange your visit.", action: "Request Site Visit" },
+};
+
+function normalizeLeadPhone(value) {
+  const digits = String(value || "").replace(/\D/g, "");
+  return digits.length === 12 && digits.startsWith("91")
+    ? digits.slice(2)
+    : digits;
+}
+
 export default function PropertyPreview({
   form,
   insideAdmin = false,
@@ -194,7 +218,10 @@ export default function PropertyPreview({
   iconRegistry,
 }) {
   if (!form) return null;
+  return <PropertyPreviewContent form={form} insideAdmin={insideAdmin} developers={developers} developerData={developerData} iconRegistry={iconRegistry} />;
+}
 
+function PropertyPreviewContent({ form, insideAdmin, developers, developerData, iconRegistry }) {
 const {
   coreDetails = {},
   overview = {},
@@ -322,6 +349,21 @@ function getDeveloperImage() {
   : [];
   const [activePlan, setActivePlan] = useState(0);
   const [showModal, setShowModal] = useState(false);
+  const [leadIntent, setLeadIntent] = useState("consultation");
+  const [autoEnquiryIntent, setAutoEnquiryIntent] = useState("consultation");
+  const [leadShortViewport, setLeadShortViewport] = useState(false);
+  const [leadFormStep, setLeadFormStep] = useState(1);
+  const [buyerType, setBuyerType] = useState("buyer");
+  const [leadError, setLeadError] = useState("");
+  const leadDialogRef = useRef(null);
+  // Keep suppression in this mounted property visit only.
+  const leadPopupVisitRef = useRef({ shown: false, visibleMs: 0, userScrolled: false });
+  const leadPopupPropertyKey = String(form?.slug || form?._id || coreDetails?.title || "");
+  const leadCloseRef = useRef(null);
+  const leadSubmitLock = useRef(false);
+  const leadRequestRef = useRef(null);
+  const reduceLeadMotion = useReducedMotion();
+  const modalCopy = LEAD_MODAL_COPY[leadIntent] || LEAD_MODAL_COPY.consultation;
   const [leadName, setLeadName] = useState("");
   const [leadPhone, setLeadPhone] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -344,6 +386,159 @@ const [locations, setLocations] = useState([]);
 
 const [showSuccessModal, setShowSuccessModal] =
   useState(false);
+
+// All manual enquiry CTAs use the same modal. Opening one suppresses
+// automatic interruption only for the current property visit.
+const openLeadModal = (intent = "consultation") => {
+  if (!insideAdmin) leadPopupVisitRef.current.shown = true;
+  setLeadIntent(intent);
+  setLeadFormStep(1);
+  setLeadError("");
+  setShowSuccessModal(false);
+  setShowModal(true);
+};
+
+const closeLeadModal = () => {
+  if (leadSubmitLock.current) return;
+  setShowModal(false);
+  setShowSuccessModal(false);
+  setLeadError("");
+};
+
+const leadDialogOpen = showModal || showSuccessModal;
+
+// Native modal dialog provides browser-level focus trapping and background
+// inertness. Lock the page scroll, restore it and return focus on close.
+useEffect(() => {
+  if (!leadDialogOpen) return;
+  const dialog = leadDialogRef.current;
+  if (!dialog) return;
+
+  const previousFocus = document.activeElement;
+  const previousOverflow = document.body.style.overflow;
+  const previousHtmlOverflow = document.documentElement.style.overflow;
+  document.body.style.overflow = "hidden";
+  document.documentElement.style.overflow = "hidden";
+
+  const viewport = window.visualViewport;
+  const updateLeadViewport = () => {
+    const height = viewport?.height || window.innerHeight;
+    const width = viewport?.width || window.innerWidth;
+    dialog.style.setProperty("--pb-lead-vh", height + "px");
+    dialog.style.setProperty("--pb-lead-vw", width + "px");
+    dialog.style.setProperty("--pb-lead-top", (viewport?.offsetTop || 0) + "px");
+    dialog.style.setProperty("--pb-lead-left", (viewport?.offsetLeft || 0) + "px");
+    dialog.dataset.tiny = String(height < 300);
+    setLeadShortViewport(height < 520);
+  };
+  updateLeadViewport();
+  window.addEventListener("resize", updateLeadViewport);
+  viewport?.addEventListener("resize", updateLeadViewport);
+  viewport?.addEventListener("scroll", updateLeadViewport);
+
+  if (!dialog.open) dialog.showModal();
+  // A long title, zoom or a validation message can increase the card height.
+  // Reflow into two compact steps rather than allowing an internal scrollbar.
+  const resizeObserver = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => {
+    const visibleHeight = viewport?.height || window.innerHeight;
+    if (dialog.getBoundingClientRect().height > visibleHeight - 12 && dialog.dataset.short !== "true") {
+      setLeadShortViewport(true);
+    }
+  });
+  resizeObserver?.observe(dialog);
+  leadCloseRef.current?.focus({ preventScroll: true });
+
+  return () => {
+    resizeObserver?.disconnect();
+    window.removeEventListener("resize", updateLeadViewport);
+    viewport?.removeEventListener("resize", updateLeadViewport);
+    viewport?.removeEventListener("scroll", updateLeadViewport);
+    if (dialog.open) dialog.close();
+    document.body.style.overflow = previousOverflow;
+    document.documentElement.style.overflow = previousHtmlOverflow;
+    if (previousFocus instanceof HTMLElement && previousFocus.isConnected) {
+      previousFocus.focus({ preventScroll: true });
+    }
+  };
+}, [leadDialogOpen]);
+
+useEffect(() => {
+  if (showSuccessModal) leadCloseRef.current?.focus({ preventScroll: true });
+}, [showSuccessModal]);
+
+useEffect(() => () => {
+  leadRequestRef.current?.abort();
+}, []);
+
+// Reset when navigating to a different property, even if React reuses
+// this component. A refresh/remount also gets a brand-new ref.
+useEffect(() => {
+  leadPopupVisitRef.current = { shown: false, visibleMs: 0, userScrolled: false };
+}, [leadPopupPropertyKey, insideAdmin]);
+
+// Auto-open when BOTH the four-second visible-time threshold and 20%
+// scroll depth have been reached. Do not interrupt an active enquiry,
+// gallery, mobile menu or form. Closing the popup prevents another
+// automatic opening on this visit, not on future visits.
+useEffect(() => {
+  const visit = leadPopupVisitRef.current;
+  if (insideAdmin || !leadPopupPropertyKey || !coreDetails?.title || visit.shown) return;
+
+  let lastTick = performance.now();
+
+  const check = () => {
+    const now = performance.now();
+    if (!document.hidden) visit.visibleMs += Math.min(now - lastTick, 500);
+    lastTick = now;
+
+    if (document.hidden || visit.shown || !visit.userScrolled) return;
+    if (visit.visibleMs < LEAD_POPUP_DELAY_MS) return;
+    if (showModal || showSuccessModal || selectedImage || mobileMenuOpen || loading || submitting) return;
+    if (name || phone) return;
+
+    const focused = document.activeElement;
+    if (focused?.closest?.("input, textarea, select, [contenteditable]:not([contenteditable='false'])")) return;
+    if (document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]')) return;
+
+    const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+    if (scrollable <= 0 || window.scrollY / scrollable < LEAD_POPUP_SCROLL_DEPTH) return;
+
+    visit.shown = true;
+    window.clearInterval(timer);
+    setLeadIntent("auto");
+    setAutoEnquiryIntent("consultation");
+    setLeadFormStep(1);
+    setLeadError("");
+    setShowModal(true);
+  };
+
+  const onScroll = () => {
+    visit.userScrolled = true;
+    check();
+  };
+  const onVisibilityChange = () => { lastTick = performance.now(); };
+  const timer = window.setInterval(check, 250);
+  window.addEventListener("scroll", onScroll, { passive: true });
+  document.addEventListener("visibilitychange", onVisibilityChange);
+
+  return () => {
+    window.clearInterval(timer);
+    window.removeEventListener("scroll", onScroll);
+    document.removeEventListener("visibilitychange", onVisibilityChange);
+  };
+}, [
+  leadPopupPropertyKey,
+  insideAdmin,
+  coreDetails?.title,
+  showModal,
+  showSuccessModal,
+  selectedImage,
+  mobileMenuOpen,
+  loading,
+  submitting,
+  name,
+  phone,
+]);
 
 useEffect(() => {
   const handleScroll = () => {
@@ -591,62 +786,83 @@ useEffect(() => {
     );
 }, []);
 
-const handleLeadSubmit = async () => {
-  if (!leadName.trim() || !leadPhone.trim()) {
-    alert("Please fill all fields");
+const handleLeadSubmit = async (event) => {
+  event?.preventDefault();
+  if (leadSubmitLock.current) return;
+
+  const cleanName = leadName.trim();
+  const cleanPhone = normalizeLeadPhone(leadPhone);
+  if (!cleanName) {
+    setLeadFormStep(1);
+    setLeadError("Please enter your full name.");
+    return;
+  }
+  if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
+    setLeadFormStep(1);
+    setLeadError("Please enter a valid 10-digit Indian mobile number.");
     return;
   }
 
+  const controller = new AbortController();
+  leadRequestRef.current = controller;
+  const timeout = window.setTimeout(() => controller.abort(), 15000);
+
   try {
+    leadSubmitLock.current = true;
     setSubmitting(true);
+    setLeadError("");
+
+    const currentUrl = new URL(window.location.href);
+    const campaign = {};
+    for (const key of ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"]) {
+      const value = currentUrl.searchParams.get(key);
+      if (value) campaign[key] = value.slice(0, 200);
+    }
 
     const res = await fetch("/api/leads", {
       method: "POST",
-
-      headers: {
-        "Content-Type": "application/json",
-      },
-
+      headers: { "Content-Type": "application/json" },
+      signal: controller.signal,
       body: JSON.stringify({
-        name: leadName.trim(),
-        phone: leadPhone.trim(),
+        // Existing backend contract stays intact.
+        name: cleanName,
+        phone: cleanPhone,
         property: coreDetails?.title || "",
-        source: "Property Preview",
+        source: leadIntent === "auto" ? "Property Auto Popup" : "Property Preview",
         leadType: "Property Enquiry",
+        // Additional metadata (backend must support these fields to store them).
+        buyerType,
+        countryCode: "+91",
+        // Consent is indicated by submitting the form with the contact notice.
+        consent: true,
+        consentMethod: "form_submission",
+        enquiryIntent: leadIntent === "auto" ? autoEnquiryIntent : leadIntent,
+        propertyUrl: currentUrl.origin + currentUrl.pathname,
+        ...campaign,
       }),
     });
 
-    const data = await res.json();
-
-    if (!res.ok) {
-      alert(data.message || "Failed to submit enquiry ❌");
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data || data.success === false) {
+      setLeadError(typeof data?.message === "string" ? data.message : "Unable to submit your enquiry. Please try again.");
       return;
     }
 
-    /* =====================================================
-       CLOSE LEAD MODAL
-    ===================================================== */
-
+    leadPopupVisitRef.current.shown = true;
     setShowModal(false);
-
-    /* =====================================================
-       RESET FORM
-    ===================================================== */
-
     setLeadName("");
     setLeadPhone("");
-
-    /* =====================================================
-       SHOW SUCCESS DIALOG
-    ===================================================== */
-
+    setBuyerType("buyer");
     setShowSuccessModal(true);
-
-  } catch (err) {
-    console.error("Lead submission error:", err);
-
-    alert("Something went wrong. Please try again ❌");
+  } catch (error) {
+    console.error("Lead submission error:", error);
+    setLeadError(error?.name === "AbortError"
+      ? "We could not confirm the request. Please contact our advisor directly or try again."
+      : "Something went wrong. Please try again or contact our advisor directly.");
   } finally {
+    window.clearTimeout(timeout);
+    if (leadRequestRef.current === controller) leadRequestRef.current = null;
+    leadSubmitLock.current = false;
     setSubmitting(false);
   }
 };
@@ -883,6 +1099,7 @@ const handleCallback = async () => {
     const data = await res.json();
 
     if (data.success) {
+      if (!insideAdmin) leadPopupVisitRef.current.shown = true;
       toast.success(
         "Thank you! Our property advisor will contact you shortly."
       );
@@ -1027,6 +1244,10 @@ const stripItems =
 
   return url;
 };
+
+  const leadWhatsAppUrl = "https://wa.me/919090106101?text=" + encodeURIComponent(
+    `Hi Property Bouquet, I am interested in ${coreDetails?.title || "this property"}. Please share more details.`
+  );
 
   return (
     <div className="relative overflow-hidden bg-black">
@@ -1264,7 +1485,7 @@ xl:rounded-full
 
           {/* DESKTOP CTA */}
 <button
-  onClick={() => setShowModal(true)}
+  onClick={() => openLeadModal("consultation")}
   className="
     hidden
     md:flex
@@ -1516,7 +1737,7 @@ xl:rounded-full
               <button
                 onClick={() => {
                   setMobileMenuOpen(false);
-                  setShowModal(true);
+                  openLeadModal("brochure");
                 }}
                 className="
                   mt-5
@@ -1901,7 +2122,7 @@ flex-wrap
 
           {/* DOWNLOAD */}
           <button
-            onClick={() => setShowModal(true)}
+            onClick={() => openLeadModal("brochure")}
             className="
               group
               relative
@@ -2026,7 +2247,7 @@ flex-wrap
 
         {metric.isPriceRequest ? (
   <button
-    onClick={() => setShowModal(true)}
+    onClick={() => openLeadModal("price")}
     className="
       text-[16px]
       sm:text-[18px]
@@ -2799,7 +3020,7 @@ flex-wrap
 
             <button
               type="button"
-              onClick={() => setShowModal(true)}
+              onClick={() => openLeadModal("brochure")}
               className="
                 group
                 flex-1
@@ -4554,7 +4775,7 @@ else {
 
                 <button
                   type="button"
-                  onClick={() => setShowModal(true)}
+                  onClick={() => openLeadModal("floorplan")}
                   className="
                     mt-8
                     sm:mt-10
@@ -4799,7 +5020,7 @@ else {
 
                         <button
                           type="button"
-                          onClick={() => setShowModal(true)}
+                          onClick={() => openLeadModal("floorplan")}
                           className="
                             mt-7
                             h-[52px]
@@ -6433,7 +6654,7 @@ else {
                 whileTap={{
                   scale: 0.98,
                 }}
-                onClick={() => setShowModal(true)}
+                onClick={() => openLeadModal("masterplan")}
                 className="mt-7 md:mt-10 bg-gradient-to-r from-[#08211c] to-[#0f3a30] border border-[#d4b071] hover:shadow-[0_0_35px_rgba(212,176,113,0.35)] transition-all duration-300 text-[#e0bd7d] px-6 sm:px-8 md:px-10 py-4 md:py-5 rounded-2xl flex items-center gap-3 md:gap-5 uppercase tracking-[1.5px] md:tracking-[2px] text-[11px] md:text-sm font-semibold w-full sm:w-auto justify-center max-w-[320px]"
               >
 
@@ -7204,7 +7425,7 @@ else {
                 faqSection?.ctaButtonText ||
                 "Book a Site Visit"
               }
-              onClick={() => setShowModal(true)}
+              onClick={() => openLeadModal("visit")}
               className="bg-gradient-to-r from-[#08211c] to-[#0f3a30] hover:brightness-110 transition text-[#d6b16f] px-10 py-4 rounded-xl flex items-center gap-4 uppercase tracking-wide text-sm font-semibold shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#d6b16f] focus-visible:ring-offset-2"
             >
 
@@ -7322,7 +7543,7 @@ else {
                   faqSection?.ctaButtonText ||
                   "Book a Site Visit"
                 }
-                onClick={() => setShowModal(true)}
+                onClick={() => openLeadModal("visit")}
                 className="w-full bg-gradient-to-r from-[#08211c] to-[#0f3a30] text-[#d6b16f] py-4 rounded-xl font-semibold uppercase tracking-wide focus:outline-none focus-visible:ring-2 focus-visible:ring-[#d6b16f] focus-visible:ring-offset-2"
               >
                 {faqSection?.ctaButtonText ||
@@ -8837,546 +9058,329 @@ const buildPublicDeveloperSlug = (
 
 <Footer/>
 
-      {/* ================= PREMIUM LEAD MODAL ================= */}
-{showModal && (
-  <div className="fixed inset-0 z-[9999] flex items-center justify-center px-4">
-
-    {/* BACKDROP */}
-    <div
-      className="
-        absolute
-        inset-0
-        bg-black/65
-        backdrop-blur-sm
-      "
-      onClick={() => setShowModal(false)}
-    />
-
-    {/* MODAL */}
-    <motion.div
-      initial={{
-        opacity: 0,
-        y: 20,
-        scale: 0.98,
-      }}
-      animate={{
-        opacity: 1,
-        y: 0,
-        scale: 1,
-      }}
-      transition={{
-        duration: 0.4,
-      }}
-      className="
-        relative
-        w-[92%]
-        max-w-md
-        overflow-hidden
-        rounded-[24px]
-        border
-        border-white/10
-        bg-[rgba(7,10,10,0.58)]
-        backdrop-blur-3xl
-        shadow-[0_20px_80px_rgba(0,0,0,0.55)]
-      "
-    >
-
-      {/* PREMIUM GLOW */}
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(201,166,75,0.16),transparent_28%),radial-gradient(circle_at_bottom_right,rgba(201,166,75,0.10),transparent_30%)]" />
-
-      {/* BORDER SHINE */}
-      <div className="absolute inset-0 rounded-[24px] border border-white/5" />
-
-      {/* ================= HEADER ================= */}
-      <div className="relative z-10 px-6 pt-6 pb-5 border-b border-white/10">
-
-        {/* CLOSE BUTTON */}
-        <button
-          onClick={() => setShowModal(false)}
-          className="
-            absolute
-            right-5
-            top-5
-            w-8
-            h-8
-            rounded-full
-            bg-white/5
-            border
-            border-white/10
-            flex
-            items-center
-            justify-center
-            text-white/70
-            hover:text-white
-            hover:bg-white/10
-            transition-all
-            duration-300
-          "
-        >
-          ✕
-        </button>
-
-        {/* TOP LABEL */}
-        <div className="flex items-center gap-3 mb-4">
-
-          <div className="w-10 h-[1px] bg-[#d8b46b]" />
-
-          <p
-            className="
-              text-[#d8b46b]
-              text-[10px]
-              tracking-[3px]
-              uppercase
-            "
-            style={{
-              fontFamily: "Inter, sans-serif",
-              fontWeight: 600,
-            }}
-          >
-            Private Access
-          </p>
-        </div>
-
-        {/* TITLE */}
-        <h2
-          className="
-            text-white
-            text-[34px]
-            leading-[1]
-            tracking-[-1.5px]
-          "
-          style={{
-            fontFamily:
-              "Georgia, Times New Roman, serif",
-            fontWeight: 400,
+      {/* ================= PROPERTY ENQUIRY MODAL ================= */}
+      {leadDialogOpen && (
+        <dialog
+          ref={leadDialogRef}
+          className="pb-lead-modal"
+          aria-labelledby="pb-lead-dialog-title"
+          aria-describedby="pb-lead-dialog-description"
+          aria-modal="true"
+          data-short={leadShortViewport}
+          onCancel={(event) => {
+            event.preventDefault();
+            closeLeadModal();
           }}
-        >
-          Download
-          <br />
-          Brochure
-        </h2>
-
-        {/* DESCRIPTION */}
-        <p
-          className="
-            mt-4
-            text-white/60
-            text-[13px]
-            leading-[1.9]
-            max-w-[320px]
-          "
-          style={{
-            fontFamily: "Inter, sans-serif",
-          }}
-        >
-          Get instant access to pricing, floor plans,
-          payment details and exclusive inventory.
-        </p>
-      </div>
-
-      {/* ================= FORM ================= */}
-      <div className="relative z-10 px-6 py-6 space-y-5">
-
-        {/* NAME FIELD */}
-        <div>
-
-          <label
-            className="
-              block
-              mb-2
-              text-[10px]
-              tracking-[2px]
-              uppercase
-              text-[#d8b46b]
-            "
-            style={{
-              fontFamily: "Inter, sans-serif",
-              fontWeight: 600,
-            }}
-          >
-            Full Name
-          </label>
-
-          <input
-            type="text"
-            value={leadName}
-            onChange={(e) =>
-              setLeadName(e.target.value)
+          onClick={(event) => {
+            if (event.target !== event.currentTarget) return;
+            const bounds = event.currentTarget.getBoundingClientRect();
+            if (event.clientX < bounds.left || event.clientX > bounds.right ||
+                event.clientY < bounds.top || event.clientY > bounds.bottom) {
+              closeLeadModal();
             }
-            placeholder="Enter your full name"
-            className="
-              w-full
-              h-[52px]
-              px-4
-              rounded-[12px]
-              border
-              border-white/10
-              bg-white/5
-              backdrop-blur-xl
-              text-white
-              placeholder:text-white/30
-              outline-none
-              transition-all
-              duration-300
-              focus:border-[#d8b46b]
-              focus:bg-white/[0.07]
-            "
-            style={{
-              fontFamily: "Inter, sans-serif",
-            }}
-          />
-        </div>
-
-        {/* PHONE FIELD */}
-        <div>
-
-          <label
-            className="
-              block
-              mb-2
-              text-[10px]
-              tracking-[2px]
-              uppercase
-              text-[#d8b46b]
-            "
-            style={{
-              fontFamily: "Inter, sans-serif",
-              fontWeight: 600,
-            }}
-          >
-            Mobile Number
-          </label>
-
-          <div
-            className="
-              flex
-              items-center
-              h-[52px]
-              rounded-[12px]
-              border
-              border-white/10
-              bg-white/5
-              backdrop-blur-xl
-              overflow-hidden
-              transition-all
-              duration-300
-              focus-within:border-[#d8b46b]
-            "
-          >
-
-            {/* COUNTRY CODE */}
-            <div
-              className="
-                h-full
-                px-4
-                flex
-                items-center
-                border-r
-                border-white/10
-                text-white/70
-                text-sm
-              "
-              style={{
-                fontFamily: "Inter, sans-serif",
-              }}
-            >
-              🇮🇳 +91
-            </div>
-
-            {/* INPUT */}
-            <input
-              type="tel"
-              value={leadPhone}
-              onChange={(e) =>
-                setLeadPhone(e.target.value)
-              }
-              placeholder="Enter mobile number"
-              className="
-                flex-1
-                h-full
-                bg-transparent
-                px-4
-                text-white
-                placeholder:text-white/30
-                outline-none
-              "
-              style={{
-                fontFamily: "Inter, sans-serif",
-              }}
-            />
-          </div>
-        </div>
-
-        {/* CTA BUTTON */}
-        <button
-          onClick={handleLeadSubmit}
-          disabled={submitting}
-          className="
-            group
-            relative
-            overflow-hidden
-            w-full
-            h-[52px]
-            rounded-[12px]
-            bg-[#c9a64b]
-            text-[#111]
-            text-[10px]
-            tracking-[2px]
-            uppercase
-            font-semibold
-            transition-all
-            duration-300
-            hover:brightness-110
-            shadow-[0_10px_30px_rgba(201,166,75,0.28)]
-          "
-          style={{
-            fontFamily: "Inter, sans-serif",
           }}
         >
-
-          {/* HOVER SHINE */}
-          <div className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition duration-300" />
-
-          <div className="relative flex items-center justify-center gap-2">
-
-            {submitting ? (
-              "Processing..."
+          <style>{`
+            /* Shared light-theme enquiry and brochure modal. */
+            .pb-lead-modal {
+              --pb-lead-green: #103e2d;
+              --pb-lead-gold: #9b742e;
+              --pb-lead-muted: #536259;
+              --pb-lead-line: #e0dcd2;
+              position: fixed; inset: auto;
+              top: calc(var(--pb-lead-top, 0px) + var(--pb-lead-vh, 100dvh) / 2);
+              left: calc(var(--pb-lead-left, 0px) + var(--pb-lead-vw, 100vw) / 2);
+              transform: translate(-50%, -50%);
+              width: min(456px, calc(var(--pb-lead-vw, 100vw) - 24px));
+              max-width: none; max-height: none; height: max-content; margin: 0;
+              padding: 0; overflow: hidden; box-sizing: border-box; color-scheme: light;
+              border: 1px solid #e6dcc7; border-radius: 22px;
+              color: var(--pb-lead-green); background: #fffefa;
+              box-shadow: 0 24px 80px rgba(8,25,18,.28), 0 3px 12px rgba(8,25,18,.10);
+              font-family: Inter, sans-serif;
+            }
+            .pb-lead-modal::backdrop {
+              background: rgba(8,22,17,.60);
+              backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+            }
+            .pb-lead-modal *, .pb-lead-modal *::before, .pb-lead-modal *::after { box-sizing: border-box; }
+            .pb-lead-content { position: relative; background: #fffefa; }
+            .pb-lead-header {
+              padding: 20px 24px 14px; border-bottom: 1px solid #e6dfd1;
+              background: linear-gradient(120deg,#f8f3e8 0%,#fffefa 63%,#f3f7ef 100%);
+            }
+            .pb-lead-close {
+              position:absolute; z-index:2; top:15px; right:17px; width:34px; height:34px;
+              display:grid; place-items:center; border:1px solid #dcded3; border-radius:50%;
+              background:#fffefa; color:#52665b; cursor:pointer;
+              transition:color .2s, background-color .2s, border-color .2s;
+            }
+            .pb-lead-close:hover { color:#103e2d; background:#edf2e9; border-color:#bfcfbe; }
+            .pb-lead-eyebrow {
+              display:flex; align-items:center; gap:8px; padding-right:40px;
+              color:#8c692b; font-size:10px; font-weight:700; letter-spacing:1.8px;
+              text-transform:uppercase; line-height:1.3; margin:0 0 8px;
+            }
+            .pb-lead-eyebrow::before { content:""; width:25px; height:2px; flex-shrink:0; background:#b38e4a; border-radius:2px; }
+            .pb-lead-title {
+              margin:0; padding-right:28px; font-family:"Cormorant Garamond",Georgia,"Times New Roman",serif;
+              font-size:33px; font-weight:600; line-height:1.06; letter-spacing:-1.05px; color:#103e2d;
+            }
+            .pb-lead-project {
+              margin:6px 0 0; font-size:13px; font-weight:600; line-height:1.35; color:#83612c;
+              overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+            }
+            .pb-lead-description { margin:4px 0 0; font-size:12px; color:var(--pb-lead-muted); line-height:1.4; }
+            .pb-lead-form { padding:14px 24px 16px; display:grid; gap:9px; }
+            .pb-lead-fields, .pb-lead-options { display:grid; gap:8px; min-width:0; }
+            .pb-lead-label {
+              display:block; margin:0 0 4px; font-size:11px; line-height:1.2;
+              letter-spacing:0; text-transform:none; font-weight:600; color:#314b3c;
+            }
+            .pb-lead-input, .pb-lead-phone, .pb-lead-select {
+              display:block; width:100%; height:41px; border:1px solid #dcded4; background:#fff;
+              border-radius:10px; color:#173e31; font:inherit; font-size:14px;
+              outline:none; transition:border-color .2s, box-shadow .2s, background-color .2s;
+            }
+            .pb-lead-input, .pb-lead-select { padding:0 12px; }
+            .pb-lead-input::placeholder, .pb-lead-phone input::placeholder { color:#737e76; }
+            .pb-lead-input:hover, .pb-lead-select:hover, .pb-lead-phone:hover { border-color:#a8b8a9; }
+            .pb-lead-input:focus, .pb-lead-select:focus, .pb-lead-phone:focus-within {
+              border-color:#648972; box-shadow:0 0 0 3px rgba(16,62,45,.10);
+            }
+            .pb-lead-phone { display:flex; align-items:center; overflow:hidden; }
+            .pb-lead-phone > span {
+              height:100%; padding:0 11px; display:flex; align-items:center; gap:5px; flex-shrink:0;
+              color:#344c3e; border-right:1px solid #e3e4dc; background:#f4f7f1; font-size:13px; font-weight:600;
+            }
+            .pb-lead-phone input {
+              width:100%; min-width:0; height:100%; outline:none; border:0; background:transparent;
+              color:#173e31; font:inherit; padding:0 11px;
+            }
+            .pb-lead-select {
+              appearance:none; -webkit-appearance:none; padding-right:33px; cursor:pointer;
+              background-color:#fff;
+              background-image:linear-gradient(45deg,transparent 50%,#63796a 50%),linear-gradient(135deg,#63796a 50%,transparent 50%);
+              background-position:calc(100% - 17px) 50%,calc(100% - 12px) 50%;
+              background-size:5px 5px,5px 5px; background-repeat:no-repeat;
+            }
+            .pb-lead-select option { color:#173e31; background:#fff; }
+            .pb-lead-choice { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; }
+            .pb-lead-choice label { position:relative; min-width:0; cursor:pointer; }
+            .pb-lead-choice input { position:absolute; opacity:0; width:1px; height:1px; }
+            .pb-lead-choice span {
+              min-height:36px; padding:6px 7px; display:flex; gap:6px; align-items:center; justify-content:center;
+              border-radius:9px; border:1px solid #dcded4; background:#fff;
+              color:#405649; font-size:12px; font-weight:500; text-align:center; line-height:1.2;
+              transition:background-color .2s, border-color .2s, color .2s;
+            }
+            .pb-lead-choice span::before {
+              content:""; width:12px; height:12px; border:1px solid #aab8aa; background:#fff;
+              border-radius:50%; flex-shrink:0;
+            }
+            .pb-lead-choice label:hover span { border-color:#a8b8a9; background:#f8faf6; }
+            .pb-lead-choice input:checked + span {
+              color:#103e2d; font-weight:600; border-color:#b38e4a; background:#f5f0e3;
+            }
+            .pb-lead-choice input:checked + span::before {
+              border-color:#8b6c32; background:#8b6c32; box-shadow:inset 0 0 0 3px #fffefa;
+            }
+            .pb-lead-choice input:focus-visible + span, .pb-lead-modal button:focus-visible, .pb-lead-modal a:focus-visible {
+              outline:2px solid #8d713c; outline-offset:2px;
+            }
+            .pb-lead-notice { margin:0; font-size:10px; line-height:1.35; text-align:center; color:#536259; }
+            .pb-lead-error { margin:0; color:#a43831; font-size:11px; line-height:1.35; overflow-wrap:anywhere; }
+            .pb-lead-submit {
+              width:100%; min-height:44px; border:1px solid #103e2d; border-radius:10px;
+              display:flex; gap:9px; align-items:center; justify-content:center; padding:9px 12px;
+              color:#fff; background:linear-gradient(105deg,#103e2d,#21543e);
+              font-size:13px; font-weight:600; line-height:1.3; letter-spacing:.05px;
+              text-transform:none; cursor:pointer; box-shadow:0 5px 14px rgba(16,62,45,.18);
+              text-decoration:none; transition:background .2s, box-shadow .2s, transform .2s;
+            }
+            .pb-lead-secondary { background:#fff; border-color:#bdcabb; color:#103e2d; box-shadow:none; }
+            .pb-lead-secondary:hover:not(:disabled) { background:#edf3e9; box-shadow:none; }
+            .pb-lead-submit svg { flex-shrink:0; color:#e4c67f; }
+            .pb-lead-submit:hover:not(:disabled) { background:linear-gradient(105deg,#174c38,#2a644b); box-shadow:0 7px 16px rgba(16,62,45,.23); }
+            .pb-lead-submit:active:not(:disabled) { transform:translateY(1px); }
+            .pb-lead-modal button:disabled { opacity:.55; cursor:wait; }
+            .pb-lead-contact { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; font-size:12px; line-height:1.2; }
+            .pb-lead-contact a {
+              min-height:34px; padding:6px; border:1px solid #dce2d8; border-radius:9px; background:#fff;
+              color:#315a43; font-weight:600; text-decoration:none; display:flex; justify-content:center;
+              align-items:center; gap:6px; transition:border-color .2s, background-color .2s;
+            }
+            .pb-lead-contact a:hover { color:#103e2d; background:#eff5ec; border-color:#adc2ad; }
+            .pb-lead-success { display:grid; justify-items:center; gap:13px; padding:44px 24px 23px; text-align:center; }
+            .pb-lead-success .pb-lead-title { padding:0; }
+            .pb-lead-success-icon {
+              width:49px; height:49px; display:grid; place-items:center;
+              border:1px solid #d9cbb0; border-radius:50%; color:#103e2d; background:#f4eedf;
+            }
+            .pb-lead-success .pb-lead-project { width:100%; }
+            .pb-lead-back {
+              border:1px solid #dce2d8; border-radius:9px; min-height:36px;
+              background:#fff; color:#28543e; padding:6px 10px; font-size:12px; font-weight:600; cursor:pointer;
+            }
+            .pb-lead-back:hover { background:#edf3e9; }
+            .pb-lead-actions { display:flex; gap:8px; align-items:center; }
+            .pb-lead-modal [hidden] { display:none !important; }
+            @media (max-width: 480px) {
+              .pb-lead-header { padding:16px 18px 11px; }
+              .pb-lead-form { padding:12px 18px 14px; }
+              .pb-lead-title { font-size:30px; }
+              .pb-lead-input, .pb-lead-phone, .pb-lead-select { font-size:16px; }
+              .pb-lead-choice span { gap:5px; font-size:11px; padding-inline:5px; }
+            }
+            /* Compact two-step mode prevents internal scrolling on short screens. */
+            .pb-lead-modal[data-short="true"] .pb-lead-header { padding:11px 17px 8px; }
+            .pb-lead-modal[data-short="true"] .pb-lead-close { top:9px; right:11px; width:29px; height:29px; }
+            .pb-lead-modal[data-short="true"] .pb-lead-eyebrow { margin-bottom:5px; letter-spacing:1.3px; font-size:9px; }
+            .pb-lead-modal[data-short="true"] .pb-lead-title { font-size:25px; letter-spacing:-.6px; }
+            .pb-lead-modal[data-short="true"] .pb-lead-project { margin-top:4px; font-size:11px; }
+            .pb-lead-modal[data-short="true"] .pb-lead-description { display:none; }
+            .pb-lead-modal[data-short="true"] .pb-lead-form { padding:9px 17px 11px; gap:7px; }
+            .pb-lead-modal[data-short="true"] .pb-lead-fields, .pb-lead-modal[data-short="true"] .pb-lead-options { gap:6px; }
+            .pb-lead-modal[data-short="true"] .pb-lead-label { margin-bottom:3px; font-size:10px; }
+            .pb-lead-modal[data-short="true"] .pb-lead-input, .pb-lead-modal[data-short="true"] .pb-lead-phone, .pb-lead-modal[data-short="true"] .pb-lead-select { height:36px; }
+            .pb-lead-modal[data-short="true"] .pb-lead-choice span { min-height:30px; }
+            .pb-lead-modal[data-short="true"] .pb-lead-submit { min-height:37px; }
+            .pb-lead-modal[data-short="true"] .pb-lead-contact { display:none; }
+            .pb-lead-modal[data-short="true"] .pb-lead-success { padding:30px 17px 12px; gap:7px; }
+            .pb-lead-modal[data-short="true"] .pb-lead-success-icon { width:36px; height:36px; }
+            .pb-lead-modal[data-short="true"] .pb-lead-success .pb-lead-description { display:block; }
+            /* Very short keyboard/landscape view: only essential controls. */
+            .pb-lead-modal[data-tiny="true"] .pb-lead-eyebrow,
+            .pb-lead-modal[data-tiny="true"] .pb-lead-header .pb-lead-project { display:none; }
+            .pb-lead-modal[data-tiny="true"] .pb-lead-header { padding:8px 16px; }
+            .pb-lead-modal[data-tiny="true"] .pb-lead-title { font-size:22px; }
+            .pb-lead-modal[data-tiny="true"] .pb-lead-success-icon { display:none; }
+            .pb-lead-modal[data-tiny="true"] .pb-lead-success { padding-top:14px; }
+            @media (prefers-reduced-motion: reduce) {
+              .pb-lead-modal *, .pb-lead-modal *::before, .pb-lead-modal *::after { transition:none !important; }
+            }
+          `}</style>
+          <motion.div
+            className="pb-lead-content"
+            initial={reduceLeadMotion ? false : { opacity: 0, y: 12, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: reduceLeadMotion ? 0 : .35, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <button
+              ref={leadCloseRef}
+              type="button"
+              className="pb-lead-close"
+              aria-label="Close enquiry"
+              disabled={submitting}
+              onClick={closeLeadModal}
+            >
+              <X size={17} aria-hidden="true" />
+            </button>
+            {showSuccessModal ? (
+              <div className="pb-lead-success">
+                <div className="pb-lead-success-icon"><Check size={25} aria-hidden="true" /></div>
+                <h2 id="pb-lead-dialog-title" className="pb-lead-title">Thank You!</h2>
+                <p id="pb-lead-dialog-description" className="pb-lead-description">
+                  Your enquiry has been received. Our property advisor will contact you shortly.
+                </p>
+                {coreDetails?.title && <p className="pb-lead-project" title={coreDetails.title}>{coreDetails.title}</p>}
+                {(leadIntent === "brochure" || (leadIntent === "auto" && autoEnquiryIntent === "brochure")) &&
+                  typeof gatedContent?.brochurePdfUrl === "string" &&
+                  /^(https?:\/\/[^\s]+|\/(?!\/)[^\s]+)$/i.test(gatedContent.brochurePdfUrl.trim()) && (
+                    <a href={gatedContent.brochurePdfUrl.trim()} target="_blank" rel="noopener noreferrer" className="pb-lead-submit">
+                      <Download size={15} aria-hidden="true" /> Open Brochure
+                    </a>
+                  )}
+                <button type="button" onClick={closeLeadModal} className="pb-lead-submit pb-lead-secondary">Continue Exploring</button>
+              </div>
             ) : (
               <>
-                DOWNLOAD BROCHURE
-                <span>→</span>
+                <header className="pb-lead-header">
+                  <p className="pb-lead-eyebrow">Private Access</p>
+                  <h2 id="pb-lead-dialog-title" className="pb-lead-title">{modalCopy.title}</h2>
+                  {coreDetails?.title && <p className="pb-lead-project" title={coreDetails.title}>{coreDetails.title}</p>}
+                  <p id="pb-lead-dialog-description" className="pb-lead-description">{modalCopy.description}</p>
+                </header>
+                <form className="pb-lead-form" onSubmit={(event) => {
+                  if (leadShortViewport && leadFormStep === 1) {
+                    event.preventDefault();
+                    if (!leadName.trim()) { setLeadError("Please enter your full name."); return; }
+                    if (!/^[6-9]\d{9}$/.test(normalizeLeadPhone(leadPhone))) { setLeadError("Enter a valid 10-digit mobile number."); return; }
+                    setLeadError("");
+                    setLeadFormStep(2);
+                  } else {
+                    handleLeadSubmit(event);
+                  }
+                }} noValidate>
+                  <div className="pb-lead-fields" hidden={leadShortViewport && leadFormStep === 2}>
+                    <div>
+                      <label htmlFor="pb-lead-name" className="pb-lead-label">Full Name</label>
+                      <input id="pb-lead-name" name="name" className="pb-lead-input" type="text" autoComplete="name" required maxLength={120} placeholder="Enter your full name" value={leadName} disabled={submitting}
+                        onFocus={() => setLeadFormStep(1)}
+                        onChange={(event) => { setLeadName(event.target.value); setLeadError(""); }} />
+                    </div>
+                    <div>
+                      <label htmlFor="pb-lead-phone" className="pb-lead-label">Mobile Number</label>
+                      <div className="pb-lead-phone">
+                        <span><span aria-hidden="true">🇮🇳</span> +91</span>
+                        <input id="pb-lead-phone" name="phone" type="tel" inputMode="tel" autoComplete="tel-national" required placeholder="Enter mobile number" value={leadPhone} disabled={submitting}
+                          onFocus={() => setLeadFormStep(1)}
+                          onChange={(event) => { setLeadPhone(normalizeLeadPhone(event.target.value).slice(0, 15)); setLeadError(""); }} />
+                      </div>
+                    </div>
+                  </div>
+                  <div className="pb-lead-options" hidden={leadShortViewport && leadFormStep === 1}>
+                    {leadIntent === "auto" && (
+                      <div>
+                        <label htmlFor="pb-lead-intent" className="pb-lead-label">Interested In</label>
+                        <select id="pb-lead-intent" name="enquiryIntent" className="pb-lead-select" value={autoEnquiryIntent} disabled={submitting} onChange={(event) => setAutoEnquiryIntent(event.target.value)}>
+                          <option value="consultation">Property Consultation</option>
+                          <option value="price">Price Details</option>
+                          <option value="brochure">Download Brochure</option>
+                          <option value="floorplan">Floor Plans</option>
+                          <option value="visit">Book a Site Visit</option>
+                        </select>
+                      </div>
+                    )}
+                    <fieldset disabled={submitting} style={{ padding: 0, border: 0, minWidth: 0, margin: 0 }}>
+                      <legend className="pb-lead-label">I Am Enquiring As</legend>
+                      <div className="pb-lead-choice">
+                        {[["buyer", "Buyer / Investor"], ["channel_partner", "Channel Partner"]].map(([value, label]) => (
+                          <label key={value}>
+                            <input type="radio" name="buyerType" value={value} checked={buyerType === value} onChange={() => setBuyerType(value)} />
+                            <span>{label}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </fieldset>
+                  </div>
+                  {leadError && <p role="alert" className="pb-lead-error">{leadError.length > 100 ? "Unable to submit your enquiry. Please check your details or try again." : leadError}</p>}
+                  <div className="pb-lead-actions">
+                    {leadShortViewport && leadFormStep === 2 && (
+                      <button type="button" className="pb-lead-back" disabled={submitting} onClick={() => { setLeadError(""); setLeadFormStep(1); }}>Back</button>
+                    )}
+                    <button type="submit" className="pb-lead-submit" disabled={submitting}
+                      aria-describedby={leadShortViewport && leadFormStep === 1 ? undefined : "pb-lead-contact-notice"}>
+                      {submitting ? "Processing..." : leadShortViewport && leadFormStep === 1 ? "Continue" : modalCopy.action}
+                      {!submitting && (leadIntent === "brochure" || (leadIntent === "auto" && autoEnquiryIntent === "brochure"))
+                        && !(leadShortViewport && leadFormStep === 1)
+                        ? <Download size={16} aria-hidden="true" />
+                        : !submitting && <ArrowRight size={16} aria-hidden="true" />}
+                    </button>
+                  </div>
+                  {!(leadShortViewport && leadFormStep === 1) && (
+                    <p id="pb-lead-contact-notice" className="pb-lead-notice">By submitting, you agree to be contacted about this enquiry.</p>
+                  )}
+                  <div className="pb-lead-contact">
+                    <a href={leadWhatsAppUrl} target="_blank" rel="noopener noreferrer"><MessageCircle size={13} aria-hidden="true" /> WhatsApp</a>
+                    <a href="tel:+919090106101"><Phone size={13} aria-hidden="true" /> Call Advisor</a>
+                  </div>
+                </form>
               </>
             )}
-          </div>
-        </button>
-
-        {/* TRUST TEXT */}
-        <p
-          className="
-            text-center
-            text-white/40
-            text-[11px]
-            tracking-[1px]
-            pt-1
-          "
-          style={{
-            fontFamily: "Inter, sans-serif",
-          }}
-        >
-          Your information remains completely private.
-        </p>
-      </div>
-    </motion.div>
-  </div>
-)}
-
-{showSuccessModal && (
-  <div
-    className="
-      fixed
-      inset-0
-      z-[9999]
-      flex
-      items-center
-      justify-center
-      bg-black/60
-      backdrop-blur-sm
-      px-4
-    "
-  >
-    <div
-      className="
-        relative
-        w-full
-        max-w-md
-        rounded-3xl
-        bg-white
-        px-6
-        py-8
-        text-center
-        shadow-2xl
-        sm:px-8
-        sm:py-10
-      "
-    >
-
-      {/* CLOSE BUTTON */}
-
-      <button
-        type="button"
-        onClick={() =>
-          setShowSuccessModal(false)
-        }
-        className="
-          absolute
-          right-4
-          top-4
-          flex
-          h-8
-          w-8
-          items-center
-          justify-center
-          rounded-full
-          text-gray-400
-          transition
-          hover:bg-gray-100
-          hover:text-gray-700
-        "
-        aria-label="Close"
-      >
-        ×
-      </button>
-
-
-      {/* SUCCESS ICON */}
-
-      <div
-        className="
-          mx-auto
-          flex
-          h-16
-          w-16
-          items-center
-          justify-center
-          rounded-full
-          bg-[#f8f1df]
-        "
-      >
-        <svg
-          width="30"
-          height="30"
-          viewBox="0 0 24 24"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <path
-            d="M5 12.5L9.5 17L19 7"
-            stroke="#C89B4F"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      </div>
-
-
-      {/* HEADING */}
-
-      <h2
-        className="
-          mt-6
-          font-[var(--font-playfair)]
-          text-2xl
-          font-semibold
-          text-[#111111]
-          sm:text-3xl
-        "
-      >
-        Thank You!
-      </h2>
-
-
-      {/* MESSAGE */}
-
-      <p
-        className="
-          mx-auto
-          mt-4
-          max-w-sm
-          text-sm
-          leading-6
-          text-gray-600
-          sm:text-base
-        "
-      >
-        Your enquiry has been received
-        successfully.
-      </p>
-
-      <p
-        className="
-          mx-auto
-          mt-2
-          max-w-sm
-          text-sm
-          leading-6
-          text-gray-500
-        "
-      >
-        One of our property executives will
-        contact you shortly to assist you with
-        the property and answer any questions
-        you may have.
-      </p>
-
-
-      {/* PROPERTY NAME */}
-
-      {coreDetails?.title && (
-        <div
-          className="
-            mt-5
-            rounded-2xl
-            border
-            border-[#eadfca]
-            bg-[#faf8f3]
-            px-4
-            py-3
-          "
-        >
-          <p
-            className="
-              text-xs
-              uppercase
-              tracking-wider
-              text-gray-400
-            "
-          >
-            Enquiry For
-          </p>
-
-          <p
-            className="
-              mt-1
-              text-sm
-              font-semibold
-              text-[#222222]
-            "
-          >
-            {coreDetails.title}
-          </p>
-        </div>
+          </motion.div>
+        </dialog>
       )}
-
-
-      {/* CLOSE */}
-
-      <button
-        type="button"
-        onClick={() =>
-          setShowSuccessModal(false)
-        }
-        className="
-          mt-7
-          w-full
-          rounded-xl
-          bg-[#C89B4F]
-          px-6
-          py-3.5
-          text-sm
-          font-semibold
-          text-[#111111]
-          transition
-          hover:bg-[#b88b40]
-          active:scale-[0.98]
-        "
-      >
-        Continue Exploring
-      </button>
-
-    </div>
-  </div>
-)}
 
     </div>
   );

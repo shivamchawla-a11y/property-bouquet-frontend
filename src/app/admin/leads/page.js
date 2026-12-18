@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as XLSX from "xlsx";
 import { formatDistanceToNow } from "date-fns";
 import Link from "next/link";
@@ -31,6 +31,64 @@ const STATUSES = ["New", "Interested", "Not Interested", "Visit", "Closed"];
 const PAGE_SIZES = [10, 25, 50, 100];
 const safeText = (value) => String(value ?? "").trim();
 
+// Keep these labels aligned with the lead model and property enquiry forms.
+const BUYER_TYPE_LABELS = Object.freeze({
+  buyer: "Buyer / Investor",
+  channel_partner: "Channel Partner",
+});
+
+const ENQUIRY_INTENT_LABELS = Object.freeze({
+  auto: "Property Details",
+  consultation: "Property Consultation",
+  price: "Price Details",
+  brochure: "Download Brochure",
+  floorplan: "Floor Plans",
+  masterplan: "Master Plan",
+  visit: "Site Visit",
+});
+
+const CONSENT_METHOD_LABELS = Object.freeze({
+  form_submission: "Form submission",
+  checkbox: "Checkbox",
+});
+
+const UTM_FIELDS = [
+  ["utm_source", "UTM Source"],
+  ["utm_medium", "UTM Medium"],
+  ["utm_campaign", "UTM Campaign"],
+  ["utm_content", "UTM Content"],
+  ["utm_term", "UTM Term"],
+];
+
+const getLabel = (labels, value) => {
+  const key = safeText(value);
+  return Object.prototype.hasOwnProperty.call(labels, key) ? labels[key] : key;
+};
+
+const getBuyerType = (lead) => getLabel(BUYER_TYPE_LABELS, lead.buyerType);
+const getEnquiryIntent = (lead) => getLabel(ENQUIRY_INTENT_LABELS, lead.enquiryIntent);
+const getConsentMethod = (lead) => getLabel(CONSENT_METHOD_LABELS, lead.consentMethod);
+const getConsentStatus = (lead) =>
+  lead.consent === true ? "Recorded" : lead.consent === false ? "Not given" : "Not recorded";
+
+const getSource = (lead) => safeText(lead.source) || "Website";
+const getPageUrl = (lead) => safeText(lead.pageUrl) || safeText(lead.propertyUrl);
+const formatMetadataDate = (value) => {
+  if (!value) return "";
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) ? date.toLocaleString("en-IN") : "";
+};
+
+// Include current supported values and any historic values returned by the API.
+const getMetadataOptions = (leads, field, labels) =>
+  [...new Set([...Object.keys(labels), ...leads.map((lead) => safeText(lead[field])).filter(Boolean)])]
+    .sort((a, b) => getLabel(labels, a).localeCompare(getLabel(labels, b)));
+
+const getSourceStyle = (lead) =>
+  getSource(lead) === "Property Auto Popup"
+    ? "border-[#e7d8b6] bg-[#faf4e7] text-[#8b6825]"
+    : "border-[#e4eae6] bg-[#f7f9f7] text-[#63736a]";
+
 // Highlight enquiries received within the last 24 hours.
 // This is based on createdAt, not the lead's sales status.
 const RECENT_LEAD_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -54,6 +112,8 @@ export default function LeadsPage() {
   const [propertyFilter, setPropertyFilter] = useState("All");
   const [leadTypeFilter, setLeadTypeFilter] = useState("All");
   const [sourceFilter, setSourceFilter] = useState("All");
+  const [buyerTypeFilter, setBuyerTypeFilter] = useState("All");
+  const [enquiryIntentFilter, setEnquiryIntentFilter] = useState("All");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
@@ -61,6 +121,7 @@ export default function LeadsPage() {
   const [editingNoteId, setEditingNoteId] = useState(null);
   const [noteValue, setNoteValue] = useState("");
   const [roiModal, setRoiModal] = useState(null);
+  const [detailsLeadId, setDetailsLeadId] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
 
@@ -235,13 +296,25 @@ export default function LeadsPage() {
     [leads]
   );
   const sources = useMemo(
-    () => [...new Set(leads.map((lead) => safeText(lead.source) || "Website"))].sort(),
+    () => [...new Set(leads.map(getSource))].sort(),
     [leads]
   );
   const leadTypes = useMemo(
     () => [...new Set(leads.map((lead) => safeText(lead.leadType) || "General"))].sort(),
     [leads]
   );
+
+  const buyerTypes = useMemo(
+    () => getMetadataOptions(leads, "buyerType", BUYER_TYPE_LABELS),
+    [leads]
+  );
+  const enquiryIntents = useMemo(
+    () => getMetadataOptions(leads, "enquiryIntent", ENQUIRY_INTENT_LABELS),
+    [leads]
+  );
+  const detailsLead = detailsLeadId === null
+    ? null
+    : leads.find((lead) => String(lead._id) === detailsLeadId) || null;
 
   const filteredLeads = useMemo(() => {
     const normalizedSearch = search.toLowerCase().trim();
@@ -250,13 +323,21 @@ export default function LeadsPage() {
       .filter((lead) => {
         const searchMatch =
           !normalizedSearch ||
-          [lead.name, lead.phone, lead.email, lead.property, lead.source, lead.leadType, lead.leadratSyncStatus]
+          [
+            lead.name, lead.phone, lead.email, lead.property, getSource(lead),
+            lead.leadType, getLeadratStatus(lead), getBuyerType(lead),
+            lead.buyerType, getEnquiryIntent(lead), lead.enquiryIntent,
+            getPageUrl(lead), lead.pagePath, lead.pageTitle,
+            ...UTM_FIELDS.map(([key]) => lead[key]),
+          ]
             .some((value) => safeText(value).toLowerCase().includes(normalizedSearch));
 
         const propertyMatch = propertyFilter === "All" || lead.property === propertyFilter;
         const statusMatch = statusFilter === "All" || (lead.status || "New") === statusFilter;
         const typeMatch = leadTypeFilter === "All" || (lead.leadType || "General") === leadTypeFilter;
-        const sourceMatch = sourceFilter === "All" || (lead.source || "Website") === sourceFilter;
+        const sourceMatch = sourceFilter === "All" || getSource(lead) === sourceFilter;
+        const buyerTypeMatch = buyerTypeFilter === "All" || safeText(lead.buyerType) === buyerTypeFilter;
+        const enquiryIntentMatch = enquiryIntentFilter === "All" || safeText(lead.enquiryIntent) === enquiryIntentFilter;
         const createdDate = lead.createdAt ? new Date(lead.createdAt) : null;
         const validCreatedDate = createdDate && !Number.isNaN(createdDate.getTime());
         const startMatch = !startDate || (validCreatedDate && createdDate >= new Date(`${startDate}T00:00:00`));
@@ -269,10 +350,11 @@ export default function LeadsPage() {
           (tab === "Rejected" && crmStatus === "Rejected") ||
           (tab === "Failed" && ["Failed", "Needs Verification"].includes(crmStatus));
 
-        return searchMatch && propertyMatch && statusMatch && typeMatch && sourceMatch && startMatch && endMatch && crmTabMatch;
+        return searchMatch && propertyMatch && statusMatch && typeMatch && sourceMatch &&
+          buyerTypeMatch && enquiryIntentMatch && startMatch && endMatch && crmTabMatch;
       })
       .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
-  }, [leads, search, propertyFilter, statusFilter, leadTypeFilter, sourceFilter, startDate, endDate, tab]);
+  }, [leads, search, propertyFilter, statusFilter, leadTypeFilter, sourceFilter, buyerTypeFilter, enquiryIntentFilter, startDate, endDate, tab]);
 
   const totalPages = Math.ceil(filteredLeads.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
@@ -280,12 +362,14 @@ export default function LeadsPage() {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [search, propertyFilter, statusFilter, leadTypeFilter, sourceFilter, startDate, endDate, tab]);
+  }, [search, propertyFilter, statusFilter, leadTypeFilter, sourceFilter, buyerTypeFilter, enquiryIntentFilter, startDate, endDate, tab]);
 
   const activeAdvancedFilterCount = [
     propertyFilter !== "All",
     leadTypeFilter !== "All",
     sourceFilter !== "All",
+    buyerTypeFilter !== "All",
+    enquiryIntentFilter !== "All",
     Boolean(startDate),
     Boolean(endDate),
   ].filter(Boolean).length;
@@ -296,6 +380,8 @@ export default function LeadsPage() {
     setPropertyFilter("All");
     setLeadTypeFilter("All");
     setSourceFilter("All");
+    setBuyerTypeFilter("All");
+    setEnquiryIntentFilter("All");
     setStartDate("");
     setEndDate("");
     setTab("All");
@@ -333,7 +419,21 @@ export default function LeadsPage() {
         Email: lead.email || "",
         Property: lead.property || "General Enquiry",
         LeadType: lead.leadType || "General",
-        Source: lead.source || "Website",
+        Source: getSource(lead),
+        BuyerType: getBuyerType(lead),
+        EnquiryIntent: getEnquiryIntent(lead),
+        CountryCode: safeText(lead.countryCode),
+        PageURL: getPageUrl(lead),
+        PagePath: safeText(lead.pagePath),
+        PageTitle: safeText(lead.pageTitle),
+        UTMSource: safeText(lead.utm_source),
+        UTMMedium: safeText(lead.utm_medium),
+        UTMCampaign: safeText(lead.utm_campaign),
+        UTMContent: safeText(lead.utm_content),
+        UTMTerm: safeText(lead.utm_term),
+        Consent: getConsentStatus(lead),
+        ConsentMethod: getConsentMethod(lead),
+        ConsentAt: formatMetadataDate(lead.consentAt),
         Status: lead.status || "New",
         LeadratStatus: getLeadratStatus(lead),
         LeadratSyncedAt: lead.leadratSyncedAt ? new Date(lead.leadratSyncedAt).toLocaleString("en-IN") : "",
@@ -481,7 +581,7 @@ export default function LeadsPage() {
                     type="search"
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
-                    placeholder="Search name, phone, property..."
+                    placeholder="Search leads, property, intent..."
                     aria-label="Search leads"
                     className={`${inputClass} pl-9 pr-9`}
                   />
@@ -533,11 +633,23 @@ export default function LeadsPage() {
                   {sources.map((source) => <option key={source} value={source}>{source}</option>)}
                 </select>
 
+                <select value={buyerTypeFilter} onChange={(event) => setBuyerTypeFilter(event.target.value)} className={inputClass} aria-label="Filter by buyer type">
+                  <option value="All">All buyer types</option>
+                  {buyerTypes.map((type) => <option key={type} value={type}>{getLabel(BUYER_TYPE_LABELS, type)}</option>)}
+                  <option value="">Not recorded</option>
+                </select>
+
+                <select value={enquiryIntentFilter} onChange={(event) => setEnquiryIntentFilter(event.target.value)} className={inputClass} aria-label="Filter by enquiry intent">
+                  <option value="All">All enquiry intents</option>
+                  {enquiryIntents.map((intent) => <option key={intent} value={intent}>{getLabel(ENQUIRY_INTENT_LABELS, intent)}</option>)}
+                  <option value="">Not recorded</option>
+                </select>
+
                 <input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} className={inputClass} aria-label="From date" />
                 <input type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} className={inputClass} aria-label="To date" />
 
                 <div className="flex items-center justify-between gap-2 sm:col-span-2 lg:col-span-3 xl:col-span-5">
-                  <p className="text-[11px] text-[#849188]">Narrow the list by property, enquiry type, source or received date.</p>
+                  <p className="text-[11px] text-[#849188]">Filter by property, enquiry type, source, buyer type, intent or received date.</p>
                   <button type="button" onClick={clearFilters} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[#557064] transition hover:bg-[#edf3ef]">
                     <RotateCcw size={13} /> Clear filters
                   </button>
@@ -656,7 +768,12 @@ export default function LeadsPage() {
                           <span className={`inline-flex max-w-[130px] whitespace-normal rounded-lg border px-2 py-1 text-[10px] font-semibold leading-4 ${leadTypeStyle(lead.leadType)}`}>
                             {lead.leadType || "General"}
                           </span>
-                          <p className="mt-1 text-[10px] text-[#96a199]">{lead.source || "Website"}</p>
+                          <div className="mt-1.5">
+                            <span className={`inline-flex max-w-full rounded-md border px-1.5 py-0.5 text-[10px] font-semibold ${getSourceStyle(lead)}`}>
+                              {getSource(lead)}
+                            </span>
+                          </div>
+                          <LeadMetadataSummary lead={lead} onDetails={() => setDetailsLeadId(String(lead._id))} />
                         </td>
 
                         <td className="px-4 py-3.5">
@@ -913,10 +1030,11 @@ export default function LeadsPage() {
                         <span className={`inline-flex rounded-lg border px-2 py-1 text-[9px] font-semibold ${leadTypeStyle(lead.leadType)}`}>
                           {lead.leadType || "General"}
                         </span>
-                        <span className="inline-flex rounded-lg border border-gray-200 bg-gray-50 px-2 py-1 text-[9px] font-semibold text-gray-600">
-                          {lead.source || "Website"}
+                        <span className={`inline-flex rounded-lg border px-2 py-1 text-[9px] font-semibold ${getSourceStyle(lead)}`}>
+                          {getSource(lead)}
                         </span>
                       </div>
+                      <LeadMetadataSummary lead={lead} onDetails={() => setDetailsLeadId(String(lead._id))} />
                     </div>
 
                     <div className="mt-3 grid grid-cols-[1fr_1fr] gap-2">
@@ -1122,9 +1240,132 @@ export default function LeadsPage() {
         </div>
       </nav>
 
+      {/* ENQUIRY DETAILS — public form metadata, read-only */}
+      {detailsLead && (
+        <LeadDetailsModal
+          key={detailsLead._id}
+          lead={detailsLead}
+          onClose={() => setDetailsLeadId(null)}
+        />
+      )}
+
       {/* ROI DETAILS MODAL */}
       {roiModal && <ROIModal lead={roiModal} onClose={() => setRoiModal(null)} formatCurrency={formatCurrency} />}
     </div>
+  );
+}
+
+// Shared by the desktop enquiry column and mobile lead cards.
+function LeadMetadataSummary({ lead, onDetails }) {
+  const buyer = getBuyerType(lead);
+  const intent = getEnquiryIntent(lead);
+
+  return (
+    <div className="mt-1.5 space-y-1">
+      {intent && <p className="break-words text-xs font-semibold leading-4 text-[#315e47]">{intent}</p>}
+      {buyer && <p className="break-words text-[11px] leading-4 text-[#72847a]">{buyer}</p>}
+      <button
+        type="button"
+        onClick={onDetails}
+        aria-label={`View enquiry details for ${lead.name || "lead"}`}
+        className="inline-flex items-center gap-1 rounded-md py-1 text-[11px] font-semibold text-[#0b6b48] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0b6b48]"
+      >
+        <ClipboardList size={12} /> View details
+      </button>
+    </div>
+  );
+}
+
+function LeadDetailsModal({ lead, onClose }) {
+  const dialogRef = useRef(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.open) dialog.showModal();
+    return () => {
+      if (dialog?.open) dialog.close();
+    };
+  }, []);
+
+  const pageUrl = getPageUrl(lead);
+
+  const detail = (label, value, fullWidth = false) => (
+    <div key={label} className={`min-w-0 rounded-xl border border-[#e7ede9] bg-[#fafcfb] px-3 py-2.5 ${fullWidth ? "sm:col-span-2" : ""}`}>
+      <dt className="text-[10px] font-semibold uppercase tracking-wider text-[#78877f]">{label}</dt>
+      <dd className="mt-1 break-words text-sm font-medium text-[#254637]">{value || "Not recorded"}</dd>
+    </div>
+  );
+
+  return (
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="pb-enquiry-details-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+      className="fixed inset-0 m-auto max-h-[calc(100dvh-24px)] w-[calc(100%-24px)] max-w-xl overflow-hidden rounded-2xl border border-[#e2eae4] bg-white p-0 text-[#172b24] shadow-2xl backdrop:bg-[#122a20]/60 backdrop:backdrop-blur-sm"
+    >
+      <div className="flex max-h-[calc(100dvh-24px)] flex-col">
+        <header className="flex shrink-0 items-start justify-between gap-3 border-b border-[#e8eeea] px-4 py-4 sm:px-5">
+          <div className="min-w-0">
+            <h2 id="pb-enquiry-details-title" className="text-lg font-bold tracking-tight text-[#123c2e]">Enquiry details</h2>
+            <p className="mt-1 break-words text-xs text-[#74857b]">{lead.name || "Unnamed lead"} · {lead.property || "General Enquiry"}</p>
+          </div>
+          <button
+            type="button"
+            autoFocus
+            onClick={onClose}
+            aria-label="Close enquiry details"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#e5ebe7] bg-[#f7faf8] text-[#52685d] hover:bg-[#eaf3ed] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0b6b48]"
+          >
+            <X size={18} />
+          </button>
+        </header>
+
+        <div className="min-h-0 space-y-5 overflow-y-auto px-4 py-4 sm:px-5">
+          <section>
+            <h3 className="mb-2.5 text-xs font-bold text-[#254637]">Enquiry information</h3>
+            <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {detail("Source", getSource(lead))}
+              {detail("Enquiry type", lead.leadType || "General")}
+              {detail("Buyer type", getBuyerType(lead))}
+              {detail("Requested information", getEnquiryIntent(lead))}
+              {detail("Country code", safeText(lead.countryCode))}
+              {detail("Received", formatMetadataDate(lead.createdAt))}
+            </dl>
+          </section>
+
+          <section>
+            <h3 className="mb-2.5 text-xs font-bold text-[#254637]">Page and campaign</h3>
+            <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {detail("Page title", safeText(lead.pageTitle), true)}
+              {detail("Page URL", pageUrl, true)}
+              {detail("Page path", safeText(lead.pagePath), true)}
+              {UTM_FIELDS.map(([key, label]) => detail(label, safeText(lead[key])))}
+            </dl>
+          </section>
+
+          <section>
+            <h3 className="mb-2.5 text-xs font-bold text-[#254637]">Contact consent record</h3>
+            <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {detail("Consent", getConsentStatus(lead))}
+              {detail("Recorded via", getConsentMethod(lead))}
+              {detail("Recorded at", formatMetadataDate(lead.consentAt), true)}
+            </dl>
+          </section>
+        </div>
+
+        <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-[#e8eeea] px-4 py-3 sm:px-5">
+          <button type="button" onClick={onClose} className="rounded-lg bg-[#0b5d3b] px-4 py-2 text-sm font-semibold text-white hover:bg-[#084a30] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b5d3b]">
+            Done
+          </button>
+        </footer>
+      </div>
+    </dialog>
   );
 }
 
