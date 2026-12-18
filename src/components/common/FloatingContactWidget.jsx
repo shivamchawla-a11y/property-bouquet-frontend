@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import Link from "next/link";
 
@@ -77,6 +77,10 @@ const WHATSAPP_URL =
   "https://wa.me/919090106101?text=Hello%20Property%20Bouquet%2C%20I%20would%20like%20to%20know%20more%20about%20your%20properties.";
 
 const AUTO_CLOSE_DELAY = 5000;
+// Show the invitation after the menu has finished collapsing.
+const WELCOME_MESSAGE_DELAY = 900;
+// Automatically fade out after eight seconds of visible, unpaused time.
+const WELCOME_MESSAGE_DURATION = 7000;
 
 const PHONE_NUMBER = "919090106101";
 
@@ -268,6 +272,11 @@ export default function FloatingContactWidget() {
   const [isHovered, setIsHovered] = useState(false);
 
   const [activeAction, setActiveAction] = useState(null);
+  const [showWelcome, setShowWelcome] = useState(false);
+  const [welcomeDismissed, setWelcomeDismissed] = useState(false);
+  const [welcomeHovered, setWelcomeHovered] = useState(false);
+  const [welcomeFocused, setWelcomeFocused] = useState(false);
+  const welcomeRemainingTime = useRef(WELCOME_MESSAGE_DURATION);
 
   const [name, setName] = useState("");
 
@@ -371,6 +380,49 @@ export default function FloatingContactWidget() {
 
   // ============================================================
 
+  // WELCOME MESSAGE — visible only while the desktop menu is closed
+  // ============================================================
+
+  useEffect(() => {
+    if (!hydrated || isOpen || welcomeDismissed) return;
+
+    const timer = window.setTimeout(() => {
+      setShowWelcome(true);
+    }, WELCOME_MESSAGE_DELAY);
+
+    return () => window.clearTimeout(timer);
+  }, [hydrated, isOpen, welcomeDismissed]);
+
+  // Automatically dismiss the invitation, without closing the assistant launcher.
+  // Pausing on hover or keyboard focus preserves the remaining reading time.
+  useEffect(() => {
+    if (!showWelcome || welcomeDismissed || isOpen || welcomeHovered || welcomeFocused) {
+      return;
+    }
+
+    const startedAt = performance.now();
+    const timer = window.setTimeout(() => {
+      welcomeRemainingTime.current = 0;
+      setShowWelcome(false);
+      setWelcomeDismissed(true);
+    }, Math.max(0, welcomeRemainingTime.current));
+
+    return () => {
+      window.clearTimeout(timer);
+      welcomeRemainingTime.current = Math.max(
+        0,
+        welcomeRemainingTime.current - (performance.now() - startedAt)
+      );
+    };
+  }, [showWelcome, welcomeDismissed, isOpen, welcomeHovered, welcomeFocused]);
+
+  const dismissWelcome = () => {
+    setShowWelcome(false);
+    setWelcomeDismissed(true);
+  };
+
+  // ============================================================
+
   // TOGGLE DESKTOP WIDGET
 
   // ============================================================
@@ -379,6 +431,8 @@ export default function FloatingContactWidget() {
 
     if (submitting) return;
 
+    // The invitation should not keep returning after the visitor interacts.
+    dismissWelcome();
     const next = !isOpen;
 
     setIsOpen(next);
@@ -447,6 +501,17 @@ export default function FloatingContactWidget() {
 
     setActiveAction(id);
 
+  };
+
+  // ============================================================
+
+  // OPEN THE AI PANEL DIRECTLY FROM THE WELCOME MESSAGE
+  // ============================================================
+
+  const openWelcomeAssistant = () => {
+    if (submitting || isOpen) return;
+    toggleWidget();
+    openAction("assistant");
   };
 
   // ============================================================
@@ -1725,6 +1790,72 @@ export default function FloatingContactWidget() {
 
         </AnimatePresence>
 
+        {/* WELCOME MESSAGE — separate controls so dismiss never opens the chat. */}
+        <AnimatePresence initial={false}>
+          {!isOpen && showWelcome && !welcomeDismissed && (
+            <motion.div
+              key="assistant-welcome"
+              onMouseEnter={() => setWelcomeHovered(true)}
+              onMouseLeave={() => setWelcomeHovered(false)}
+              onFocus={() => setWelcomeFocused(true)}
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) {
+                  setWelcomeFocused(false);
+                }
+              }}
+              initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 9, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 6, scale: 0.98 }}
+              transition={{ duration: reduceMotion ? 0 : 0.24, ease: "easeOut" }}
+              style={{ transformOrigin: "right bottom" }}
+              className="relative z-[2] mb-1 w-[308px] max-w-[calc(100vw-40px)]"
+            >
+              <div className="relative rounded-[18px] border border-[#d7bd85]/80 bg-[#fffdf8] shadow-[0_10px_35px_rgba(22,52,38,0.17),0_2px_8px_rgba(22,52,38,0.07)]">
+                {/* The pointer stays centered over the round assistant icon. */}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -bottom-[6px] right-[21px] h-3 w-3 rotate-45 rounded-[2px] border-b border-r border-[#d7bd85]/80 bg-[#fffdf8]"
+                />
+
+                <button
+                  type="button"
+                  onClick={openWelcomeAssistant}
+                  disabled={submitting}
+                  aria-label="Looking for your next property? Open the AI assistant to ask about projects, prices or locations."
+                  className="group/message relative z-[1] block w-full rounded-[17px] py-3.5 pl-4 pr-11 text-left transition-colors hover:bg-[#f4f7ee] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a77d39] disabled:opacity-60"
+                >
+                  <span className="flex items-center gap-2">
+                    <span
+                      aria-hidden="true"
+                      className="h-2 w-2 shrink-0 rounded-full bg-[#15945f] shadow-[0_0_0_3px_rgba(21,148,95,0.12)]"
+                    />
+                    <span className="text-[13px] font-semibold leading-[1.4] tracking-[-0.15px] text-[#173b2b]">
+                      Looking for your next property?
+                    </span>
+                  </span>
+                  <span className="mt-1.5 block text-[12px] leading-[1.55] text-[#627166]">
+                    Ask me about projects, prices or locations.
+                    <ArrowUpRight
+                      aria-hidden="true"
+                      size={13}
+                      className="ml-1 inline-block align-text-bottom text-[#98723a] transition-transform group-hover/message:-translate-y-0.5 group-hover/message:translate-x-0.5"
+                    />
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  aria-label="Dismiss assistant welcome message"
+                  onClick={dismissWelcome}
+                  className="absolute right-2 top-2 z-[2] flex h-8 w-8 items-center justify-center rounded-full text-[#829087] transition-colors hover:bg-[#edf1e9] hover:text-[#173b2b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#a77d39]"
+                >
+                  <X size={15} strokeWidth={1.9} />
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         {/* ================================================
 
             DESKTOP TOGGLE BUTTON
@@ -1756,6 +1887,11 @@ export default function FloatingContactWidget() {
             bg-transparent
             p-0
             outline-none
+            focus-visible:rounded-full
+            focus-visible:outline
+            focus-visible:outline-2
+            focus-visible:outline-offset-4
+            focus-visible:outline-[#b48b46]
             disabled:opacity-60
           "
         >
@@ -1800,18 +1936,18 @@ export default function FloatingContactWidget() {
             </motion.span>
           )}
 
-          {/* Layered ambient glow and fine pulse ring around the launcher. */}
+          {/* Strong emerald and champagne ambient glow around the launcher. */}
           <span className="relative flex h-[56px] w-[56px] shrink-0 items-center justify-center">
             {!isOpen && (
               <>
-                {/* Warm champagne halo with a soft emerald core. */}
+                {/* A brighter, wider halo remains visible on light and dark backgrounds. */}
                 <motion.span
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-[-24px] rounded-full bg-[radial-gradient(circle,rgba(217,184,117,0.38)_0%,rgba(217,184,117,0.22)_30%,rgba(16,80,54,0.12)_52%,rgba(217,184,117,0)_74%)] blur-[10px]"
+                  className="pointer-events-none absolute inset-[-39px] rounded-full bg-[radial-gradient(circle,rgba(218,178,87,0.92)_0%,rgba(39,165,105,0.63)_33%,rgba(22,118,75,0.32)_54%,rgba(218,178,87,0)_76%)] blur-[12px]"
                   animate={
                     reduceMotion
-                      ? { opacity: 0.6, scale: 1 }
-                      : { opacity: [0.38, 0.92, 0.38], scale: [0.82, 1.16, 0.82] }
+                      ? { opacity: 0.9, scale: 1 }
+                      : { opacity: [0.74, 1, 0.74], scale: [0.94, 1.12, 0.94] }
                   }
                   transition={
                     reduceMotion
@@ -1821,11 +1957,11 @@ export default function FloatingContactWidget() {
                 />
                 <motion.span
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-[-8px] rounded-full border border-[#e8cc8f]/75 shadow-[0_0_14px_rgba(217,184,117,0.28)]"
+                  className="pointer-events-none absolute inset-[-9px] rounded-full border border-[#f0ce85]/90 shadow-[0_0_25px_rgba(221,179,80,0.60)]"
                   animate={
                     reduceMotion
-                      ? { opacity: 0.48, scale: 1 }
-                      : { opacity: [0.62, 0], scale: [0.92, 1.28] }
+                      ? { opacity: 0.68, scale: 1 }
+                      : { opacity: [0.82, 0], scale: [0.96, 1.43] }
                   }
                   transition={
                     reduceMotion
@@ -1835,11 +1971,11 @@ export default function FloatingContactWidget() {
                 />
                 <motion.span
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-[-8px] rounded-full border border-[#6ca78a]/55"
+                  className="pointer-events-none absolute inset-[-9px] rounded-full border border-[#56be88]/85 shadow-[0_0_21px_rgba(34,172,104,0.44)]"
                   animate={
                     reduceMotion
-                      ? { opacity: 0.28, scale: 1 }
-                      : { opacity: [0.48, 0], scale: [0.92, 1.22] }
+                      ? { opacity: 0.48, scale: 1 }
+                      : { opacity: [0.70, 0], scale: [0.96, 1.36] }
                   }
                   transition={
                     reduceMotion
@@ -1856,17 +1992,24 @@ export default function FloatingContactWidget() {
                   ? {
                       scale: [1, 1.025, 1],
                       boxShadow: [
-                        "0 7px 25px rgba(0,0,0,0.24), 0 0 16px rgba(201,162,77,0.22), 0 0 0 1px rgba(217,184,117,0.10), inset 0 1px 0 rgba(255,255,255,0.12)",
-                        "0 9px 30px rgba(0,0,0,0.25), 0 0 30px rgba(217,184,117,0.42), 0 0 12px rgba(36,112,75,0.24), inset 0 1px 0 rgba(255,255,255,0.18)",
-                        "0 7px 25px rgba(0,0,0,0.24), 0 0 16px rgba(201,162,77,0.22), 0 0 0 1px rgba(217,184,117,0.10), inset 0 1px 0 rgba(255,255,255,0.12)",
+                        "0 8px 25px rgba(0,0,0,0.23), 0 0 25px rgba(221,179,80,0.72), 0 0 42px rgba(27,158,90,0.40), inset 0 1px 0 rgba(255,255,255,0.15)",
+                        "0 10px 30px rgba(0,0,0,0.25), 0 0 42px rgba(240,197,98,0.94), 0 0 64px rgba(36,181,112,0.64), inset 0 1px 0 rgba(255,255,255,0.20)",
+                        "0 8px 25px rgba(0,0,0,0.23), 0 0 25px rgba(221,179,80,0.72), 0 0 42px rgba(27,158,90,0.40), inset 0 1px 0 rgba(255,255,255,0.15)",
                       ],
                     }
-                  : { scale: 1 }
+                  : {
+                      scale: 1,
+                      boxShadow: isOpen
+                        ? "0 8px 24px rgba(0,0,0,0.22), 0 0 12px rgba(217,184,117,0.20), 0 0 18px rgba(27,158,90,0.10), inset 0 1px 0 rgba(255,255,255,0.12)"
+                        : "0 8px 25px rgba(0,0,0,0.23), 0 0 32px rgba(221,179,80,0.82), 0 0 54px rgba(27,158,90,0.48), inset 0 1px 0 rgba(255,255,255,0.15)",
+                    }
               }
               transition={
                 reduceMotion
                   ? { duration: 0 }
-                  : { duration: 2.8, repeat: isOpen ? 0 : Infinity, ease: "easeInOut" }
+                  : isOpen
+                    ? { duration: 0.2, ease: "easeOut" }
+                    : { duration: 2.8, repeat: Infinity, ease: "easeInOut" }
               }
               className="
                 relative z-[1] flex h-[56px] w-[56px] items-center justify-center
