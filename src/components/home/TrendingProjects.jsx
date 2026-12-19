@@ -186,6 +186,17 @@ function getUnitTypeLabel(item) {
 // Uses the same logo resolution order as PropertyPreview.
 // ============================================================
 
+function readLogoUrl(value) {
+  if (typeof value === "string") return value.trim();
+
+  if (value && typeof value === "object") {
+    return [value.url, value.secure_url, value.src, value.Location]
+      .find((url) => typeof url === "string" && url.trim())?.trim() || "";
+  }
+
+  return "";
+}
+
 function getDeveloperInfo(item) {
   const coreDetails = item?.coreDetails || {};
   const developerData = item?.developerData || {};
@@ -196,31 +207,141 @@ function getDeveloperInfo(item) {
       ? developerRef
       : null;
 
-  const name =
-    coreDetails?.developerName ||
-    developerData?.developer?.name ||
-    populatedDeveloper?.name ||
-    "";
+  const name = [
+    coreDetails?.developerName,
+    developerData?.developer?.name,
+    developerData?.developerName,
+    populatedDeveloper?.name,
+    populatedDeveloper?.developerName,
+  ].find((value) => typeof value === "string" && value.trim())?.trim() || "";
 
-  const rawLogo =
-    coreDetails?.developerLogo ||
-    developerData?.developer?.logo ||
-    populatedDeveloper?.logo ||
-    "";
+  // Keep the current priority, but allow a valid alternate logo if one
+  // source has an empty URL, malformed object or broken image.
+  const logos = [...new Set([
+    coreDetails?.developerLogo,
+    developerData?.developer?.logo,
+    populatedDeveloper?.logo,
+    developerData?.developerLogo,
+  ].map(readLogoUrl).filter(Boolean))];
 
-  const logo =
-    typeof rawLogo === "string"
-      ? rawLogo.trim()
-      : rawLogo?.url ||
-        rawLogo?.secure_url ||
-        rawLogo?.src ||
-        rawLogo?.Location ||
-        "";
+  return { name, logos };
+}
 
-  return {
-    name: typeof name === "string" ? name.trim() : "",
-    logo: typeof logo === "string" ? logo.trim() : "",
-  };
+// Detect mostly light lettering/artwork in transparent images. Do not
+// reinterpret opaque logos: their backgrounds are part of the artwork.
+function classifyDeveloperLogoPixels(pixels) {
+  let transparent = 0;
+  let visible = 0;
+  let light = 0;
+  let dark = 0;
+
+  for (let i = 0; i < pixels.length; i += 4) {
+    const [r, g, b, alpha] = [
+      pixels[i], pixels[i + 1], pixels[i + 2], pixels[i + 3],
+    ];
+
+    if (alpha < 248) transparent += 1;
+    if (alpha < 96) continue;
+
+    const weight = alpha / 255;
+    const brightness = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    visible += weight;
+
+    if (brightness >= 215 && Math.min(r, g, b) >= 185) {
+      light += weight;
+    } else if (brightness <= 105) {
+      dark += weight;
+    }
+  }
+
+  if (!visible) return "unknown";
+
+  const hasTransparency = transparent / (pixels.length / 4) > 0.04;
+  return hasTransparency && light / visible >= 0.28 && light >= dark * 1.35
+    ? "dark"
+    : "light";
+}
+
+function detectDeveloperLogoBackground(image) {
+  if (!image.naturalWidth || !image.naturalHeight) return "unknown";
+
+  try {
+    // Small sample only; never modify or re-upload the original image.
+    const ratio = Math.min(1, 160 / Math.max(image.naturalWidth, image.naturalHeight));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * ratio));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * ratio));
+
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context) return "unknown";
+
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    return classifyDeveloperLogoPixels(
+      context.getImageData(0, 0, canvas.width, canvas.height).data
+    );
+  } catch {
+    // A remote image without CORS may still display normally.
+    return "unknown";
+  }
+}
+
+function DeveloperLogoBadge({ developer }) {
+  const { name, logos } = developer;
+  const [index, setIndex] = useState(0);
+  const [useCors, setUseCors] = useState(true);
+  const [background, setBackground] = useState("unknown");
+  const logo = logos[index];
+
+  if (!logo && !name) return null;
+
+  const isDark = !!logo && background === "dark";
+
+  return (
+    <div
+      className={`absolute left-2.5 top-2.5 z-10 flex h-[36px] min-w-[54px] max-w-[min(128px,42%)] items-center justify-center rounded-[8px] border px-2 py-1 shadow-sm ${isDark ? "border-[#476154] bg-[#18362c]" : "border-[#E8E2D7] bg-white"}`}
+      aria-label={name ? `Developer: ${name}` : "Developer logo"}
+      title={name || "Developer"}
+      data-developer-logo-badge
+    >
+      {logo ? (
+        <img
+          key={`${index}-${useCors ? "cors" : "standard"}`}
+          src={logo}
+          crossOrigin={useCors ? "anonymous" : undefined}
+          alt={name ? `${name} logo` : "Developer logo"}
+          loading="lazy"
+          decoding="async"
+          draggable="false"
+          onLoad={(event) => {
+            setBackground(detectDeveloperLogoBackground(event.currentTarget));
+          }}
+          onError={() => {
+            setBackground("unknown");
+            // If CORS is unavailable, retry the exact original URL as a
+            // normal image before moving to the next stored logo.
+            if (useCors) {
+              setUseCors(false);
+            } else {
+              setUseCors(true);
+              setIndex((previous) => previous + 1);
+            }
+          }}
+          className="block h-[26px] w-auto min-w-0 max-w-full object-contain"
+          style={{
+            // A small contrast outline helps white marks remain visible
+            // even when a third-party server prevents pixel inspection.
+            filter: background === "unknown"
+              ? "drop-shadow(0 0 0.65px rgba(38,49,43,0.65))"
+              : undefined,
+          }}
+        />
+      ) : (
+        <span className="line-clamp-2 text-center text-[10px] font-semibold leading-tight text-[#173b2b]">
+          {name}
+        </span>
+      )}
+    </div>
+  );
 }
 
 // ============================================================
@@ -313,7 +434,6 @@ function TrendingPropertyCard({ item }) {
   const status = String(item?.keyMetrics?.status || "").trim();
   const propertyHref = item?.slug ? `/${item.slug}` : "/properties";
   const [modalMode, setModalMode] = useState(null);
-  const [failedLogo, setFailedLogo] = useState(null);
 
   return (
     <div className="block min-w-0 flex-[0_0_100%] pl-3 md:flex-[0_0_50%] xl:flex-[0_0_33.3333%]">
@@ -332,24 +452,10 @@ function TrendingPropertyCard({ item }) {
           <TrendingPropertyImage image={image} title={title} />
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
 
-          {developer.logo && developer.logo !== failedLogo && (
-            <div
-              className="absolute left-2.5 top-2.5 z-10 flex h-[34px] min-w-[54px] max-w-[min(114px,42%)] items-center justify-center rounded-[8px] border border-[#E8E2D7] bg-white/95 px-2 py-1.5 shadow-sm backdrop-blur-md"
-              aria-label={developer.name ? `Developer: ${developer.name}` : "Developer logo"}
-              title={developer.name || "Developer"}
-              data-developer-logo-badge
-            >
-              <img
-                src={developer.logo}
-                alt={developer.name ? `${developer.name} logo` : "Developer logo"}
-                loading="lazy"
-                decoding="async"
-                draggable="false"
-                onError={() => setFailedLogo(developer.logo)}
-                className="max-h-[22px] max-w-full object-contain"
-              />
-            </div>
-          )}
+          <DeveloperLogoBadge
+            key={JSON.stringify(developer.logos)}
+            developer={developer}
+          />
 
           {status && (
             <span className="absolute right-2.5 top-2.5 z-10 inline-flex max-w-[51%] items-center gap-1 rounded-full bg-[#202724]/90 px-2 py-1 text-[9px] font-semibold text-white shadow-sm backdrop-blur-sm">

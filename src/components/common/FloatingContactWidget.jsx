@@ -1943,7 +1943,7 @@ export default function FloatingContactWidget() {
                 {/* A brighter, wider halo remains visible on light and dark backgrounds. */}
                 <motion.span
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-[-39px] rounded-full bg-[radial-gradient(circle,rgba(218,178,87,0.92)_0%,rgba(39,165,105,0.63)_33%,rgba(22,118,75,0.32)_54%,rgba(218,178,87,0)_76%)] blur-[12px]"
+                  className="pointer-events-none absolute inset-[-39px] rounded-full bg-[radial-gradient(circle,rgba(218,178,87,0.70)_0%,rgba(39,165,105,0.48)_33%,rgba(22,118,75,0.24)_54%,rgba(218,178,87,0)_76%)] blur-[12px]"
                   animate={
                     reduceMotion
                       ? { opacity: 0.9, scale: 1 }
@@ -1957,7 +1957,7 @@ export default function FloatingContactWidget() {
                 />
                 <motion.span
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-[-9px] rounded-full border border-[#f0ce85]/90 shadow-[0_0_25px_rgba(221,179,80,0.60)]"
+                  className="pointer-events-none absolute inset-[-9px] rounded-full border border-[#f0ce85]/68 shadow-[0_0_25px_rgba(221,179,80,0.45)]"
                   animate={
                     reduceMotion
                       ? { opacity: 0.68, scale: 1 }
@@ -1971,7 +1971,7 @@ export default function FloatingContactWidget() {
                 />
                 <motion.span
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-[-9px] rounded-full border border-[#56be88]/85 shadow-[0_0_21px_rgba(34,172,104,0.44)]"
+                  className="pointer-events-none absolute inset-[-9px] rounded-full border border-[#56be88]/64 shadow-[0_0_21px_rgba(34,172,104,0.33)]"
                   animate={
                     reduceMotion
                       ? { opacity: 0.48, scale: 1 }
@@ -1992,16 +1992,16 @@ export default function FloatingContactWidget() {
                   ? {
                       scale: [1, 1.025, 1],
                       boxShadow: [
-                        "0 8px 25px rgba(0,0,0,0.23), 0 0 25px rgba(221,179,80,0.72), 0 0 42px rgba(27,158,90,0.40), inset 0 1px 0 rgba(255,255,255,0.15)",
-                        "0 10px 30px rgba(0,0,0,0.25), 0 0 42px rgba(240,197,98,0.94), 0 0 64px rgba(36,181,112,0.64), inset 0 1px 0 rgba(255,255,255,0.20)",
-                        "0 8px 25px rgba(0,0,0,0.23), 0 0 25px rgba(221,179,80,0.72), 0 0 42px rgba(27,158,90,0.40), inset 0 1px 0 rgba(255,255,255,0.15)",
+                        "0 8px 25px rgba(0,0,0,0.23), 0 0 25px rgba(221,179,80,0.54), 0 0 42px rgba(27,158,90,0.30), inset 0 1px 0 rgba(255,255,255,0.15)",
+                        "0 10px 30px rgba(0,0,0,0.25), 0 0 42px rgba(240,197,98,0.71), 0 0 64px rgba(36,181,112,0.48), inset 0 1px 0 rgba(255,255,255,0.20)",
+                        "0 8px 25px rgba(0,0,0,0.23), 0 0 25px rgba(221,179,80,0.54), 0 0 42px rgba(27,158,90,0.30), inset 0 1px 0 rgba(255,255,255,0.15)",
                       ],
                     }
                   : {
                       scale: 1,
                       boxShadow: isOpen
                         ? "0 8px 24px rgba(0,0,0,0.22), 0 0 12px rgba(217,184,117,0.20), 0 0 18px rgba(27,158,90,0.10), inset 0 1px 0 rgba(255,255,255,0.12)"
-                        : "0 8px 25px rgba(0,0,0,0.23), 0 0 32px rgba(221,179,80,0.82), 0 0 54px rgba(27,158,90,0.48), inset 0 1px 0 rgba(255,255,255,0.15)",
+                        : "0 8px 25px rgba(0,0,0,0.23), 0 0 32px rgba(221,179,80,0.62), 0 0 54px rgba(27,158,90,0.36), inset 0 1px 0 rgba(255,255,255,0.15)",
                     }
               }
               transition={
