@@ -10,15 +10,15 @@ export default function LuxuryInsightsSection({
   onConsultationClick,
 }) {
   return (
-    <section className="bg-[#f6f3ee]">
+    <section className="bg-transparent">
 
       {/* Knowledge */}
-      <div className="py-24">
+      <div className="pt-10 pb-7 md:pt-12 md:pb-9">
         <KnowledgeSection />
       </div>
 
       {/* News */}
-      <div className="py-10">
+      <div className="py-7 md:py-9">
         <NewsInsightSection />
       </div>
 
@@ -26,7 +26,7 @@ export default function LuxuryInsightsSection({
       <ToolsSection />
 
       {/* Advisory */}
-      <div className="bg-[#f7f4ee] py-28 pb-36">
+      <div className="bg-transparent pt-10 pb-12 md:pt-12 md:pb-16">
         <AdvisorySection
           onConsultationClick={onConsultationClick}
         />

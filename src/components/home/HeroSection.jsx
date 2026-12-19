@@ -48,9 +48,28 @@ export default function HeroSection() {
   }, []);
 
   return (
-    <section className="relative z-[10] overflow-visible bg-[#faf9f4] text-[#17342d]">
-      <div className="relative isolate overflow-hidden bg-[#fbefe1]">
-        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_75%_0%,#f0e8df_0%,transparent_65%),linear-gradient(115deg,#fbefe1,#fff8ed_55%,#f5e6d4)]" />
+    <section
+      className="relative z-[10] grid overflow-visible bg-transparent text-[#17342d]"
+      style={{
+        gridTemplateColumns: "minmax(0, 1fr)",
+        gridTemplateRows: "auto 1fr 1fr auto",
+      }}
+    >
+      {/* One continuous hero background spanning the hero and the upper half
+          of the search panel. The two equal grid rows follow the panel height
+          automatically; the lower half inherits the homepage background. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 bg-[#fbefe1] bg-[radial-gradient(ellipse_at_75%_0%,#f0e8df_0%,transparent_65%),linear-gradient(115deg,#fbefe1,#fff8ed_55%,#f5e6d4)]"
+        style={{ gridArea: "1 / 1 / 3 / 2" }}
+      />
+
+      {/* Transfer the existing negative overlap to the bottom of the hero
+          so neither the artwork nor the search panel moves. */}
+      <div
+        className="relative isolate -mb-[42px] min-w-0 overflow-hidden sm:-mb-[46px] lg:-mb-[50px]"
+        style={{ gridArea: "1 / 1 / 2 / 2" }}
+      >
         <div className="relative mx-auto flex w-full max-w-[1800px] flex-col items-center px-5 pb-[54px] pt-[90px] sm:px-8 md:min-h-[clamp(470px,44vw,680px)] md:flex-row md:px-[5.2%] md:pb-[65px] md:pt-[80px]">
           <div className="relative z-20 w-full text-center md:w-[48%] md:text-left">
             <h1 className="text-[clamp(28px,4vw,64px)] font-normal leading-[1.1] tracking-[-0.045em] text-[#103e2d]">
@@ -88,7 +107,10 @@ export default function HeroSection() {
           SEARCH PANEL
       ================================================= */}
 
-      <div className="relative z-30 mx-auto -mt-[42px] w-full max-w-[1060px] px-4 sm:-mt-[46px] sm:px-6 lg:-mt-[50px] lg:px-8 xl:px-10">
+      <div
+        className="relative z-30 mx-auto w-full min-w-0 max-w-[1060px] px-4 sm:px-6 lg:px-8 xl:px-10"
+        style={{ gridArea: "2 / 1 / 4 / 2" }}
+      >
 
         <div
           className="
@@ -112,7 +134,10 @@ export default function HeroSection() {
 
       {/* SPACING */}
 
-      <div className="h-3 sm:h-4 lg:h-5" />
+      <div
+        className="h-3 sm:h-4 lg:h-5"
+        style={{ gridArea: "4 / 1 / 5 / 2" }}
+      />
 
     </section>
   );

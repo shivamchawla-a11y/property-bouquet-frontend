@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
+import PropertyCardLeadModal from "./PropertyCardLeadModal";
 import useEmblaCarousel from "embla-carousel-react";
 import Autoplay from "embla-carousel-autoplay";
 import { formatPrice } from "@/utils/formatPrice";
@@ -11,8 +12,6 @@ import { formatPrice } from "@/utils/formatPrice";
 import {
   ArrowRight,
   Download,
-  X,
-  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   MapPin,
@@ -29,19 +28,35 @@ const MAX_TRENDING = 12;
 function optimizeCloudinaryImage(url, width = 800) {
   if (!url || typeof url !== "string") return "";
 
-  if (!url.includes("res.cloudinary.com")) return url;
-
-  const uploadIndex = url.indexOf("/image/upload/");
-
-  if (uploadIndex === -1) return url;
-
-  const beforeUpload = url.slice(0, uploadIndex + 14);
-  const afterUpload = url.slice(uploadIndex + 14);
+  const imageUrl = url.trim();
 
   if (
-    /(^|\/)(f_auto|q_auto|w_\d+|c_limit)(,|\/)/.test(afterUpload)
+    !imageUrl.includes("res.cloudinary.com") ||
+    !imageUrl.includes("/image/upload/")
   ) {
-    return url;
+    return imageUrl;
+  }
+
+  const uploadMarker = "/image/upload/";
+  const uploadIndex = imageUrl.indexOf(uploadMarker);
+
+  const beforeUpload = imageUrl.slice(
+    0,
+    uploadIndex + uploadMarker.length
+  );
+
+  const afterUpload = imageUrl.slice(
+    uploadIndex + uploadMarker.length
+  );
+
+  const firstSegment = afterUpload.split("/")[0];
+
+  // Do not add Cloudinary transformations twice.
+  if (
+    /(^|,)f_auto(,|$)/.test(firstSegment) ||
+    /(^|,)q_auto(:[^,]*)?(,|$)/.test(firstSegment)
+  ) {
+    return imageUrl;
   }
 
   return `${beforeUpload}f_auto,q_auto:good,w_${width},c_limit/${afterUpload}`;
@@ -65,7 +80,7 @@ function shuffleArray(array) {
 function getLocationName(item) {
   const location = item?.locationData?.locationRef;
 
-  if (!location) {
+  if (!location || typeof location !== "object") {
     return (
       item?.locationData?.customLocation ||
       item?.locationData?.locationName ||
@@ -73,13 +88,15 @@ function getLocationName(item) {
     );
   }
 
-  return [
-    location.name,
-    location.parent?.name,
-    location.parent?.parent?.name,
-  ]
-    .filter(Boolean)
-    .join(", ") || "Prime Location";
+  return (
+    [
+      location.name,
+      location.parent?.name,
+      location.parent?.parent?.name,
+    ]
+      .filter(Boolean)
+      .join(", ") || "Prime Location"
+  );
 }
 
 function getPrice(item) {
@@ -97,6 +114,71 @@ function getPrice(item) {
   }
 
   return `₹${formatPrice(price)}`;
+}
+
+// Show the actual unit configurations, not square-foot areas.
+// The unitType text takes priority (e.g. 3.5 BHK over bedrooms: "3").
+function getUnitTypeLabel(item) {
+  const category = String(item?.categoryData?.categoryName || "").trim().toLowerCase();
+  const gated = item?.gatedContent || {};
+  const configurationType = String(gated.configurationType || "").trim().toLowerCase();
+
+  const units = Array.isArray(item?.unitConfigurations) ? item.unitConfigurations : [];
+  const plans = Array.isArray(gated.floorPlans) ? gated.floorPlans : [];
+
+  if (/^(?:residential |commercial )?plots?$/.test(category) || configurationType === "plots") {
+    const plots = Array.isArray(gated.plotConfigurations) ? gated.plotConfigurations : [];
+    const plotTypes = [...new Set([...plots, ...units]
+      .map((row) => String(row?.plotType || row?.unitType || "").trim())
+      .filter((value) => value && !/bhk/i.test(value)))];
+    return plotTypes.length ? plotTypes.join(", ") : "Plots";
+  }
+
+  const collect = (rows) => {
+    const values = new Set();
+
+    rows.forEach((row) => {
+      const type = String(row?.unitType || "").trim();
+      const bedrooms = String(row?.bedrooms || "").trim();
+
+      // Handles "3.5 BHK", "2 & 3 BHK", "3 BHK + Study" and grouped labels.
+      const bhkMatches = [...type.matchAll(
+        /(\d+(?:\.\d+)?(?:\s*(?:,|&|\/|\band\b|[-–—])\s*\d+(?:\.\d+)?)*)\s*BHKs?\b/gi
+      )];
+
+      if (bhkMatches.length) {
+        bhkMatches.forEach((match) => {
+          (match[1].match(/\d+(?:\.\d+)?/g) || []).forEach((value) => {
+            const number = Number(value);
+            if (Number.isFinite(number) && number > 0) values.add(number);
+          });
+        });
+      } else if (/^\d+(?:\.\d+)?$/.test(bedrooms)) {
+        const number = Number(bedrooms);
+        if (Number.isFinite(number) && number > 0) values.add(number);
+      }
+    });
+
+    return [...values].sort((a, b) => a - b);
+  };
+
+  const primary = collect(units);
+  const values = primary.length ? primary : collect(plans);
+
+  if (values.length === 1) return `${values[0]} BHK`;
+  if (values.length === 2) return `${values.join(" & ")} BHK`;
+  if (values.length > 2) {
+    return `${values.slice(0, -1).join(", ")} & ${values[values.length - 1]} BHK`;
+  }
+
+  // Preserve recorded non-BHK unit types (e.g. Studio or Retail Shop).
+  const readTypes = (rows) => [...new Set(rows
+    .map((row) => String(row?.unitType || "").trim())
+    .filter(Boolean))];
+  const primaryTypes = readTypes(units);
+  const unitTypes = primaryTypes.length ? primaryTypes : readTypes(plans);
+
+  return unitTypes.length ? unitTypes.join(", ") : "On Request";
 }
 
 // ============================================================
@@ -142,22 +224,59 @@ function getDeveloperInfo(item) {
 }
 
 // ============================================================
+// LOADING SKELETON — matches the Recommended cards
+// ============================================================
+
+function TrendingSkeleton() {
+  return (
+    <div
+      aria-hidden="true"
+      className="min-w-0 flex-[0_0_100%] pl-3 md:flex-[0_0_50%] xl:flex-[0_0_33.3333%]"
+    >
+      <div className="h-full overflow-hidden rounded-[18px] border border-[#e8e1d5] bg-white">
+        <div className="h-[152px] animate-pulse bg-[#eae5dc]" />
+        <div className="h-[2px] bg-[#d4af68]" />
+
+        <div className="space-y-2 p-3.5">
+          <div className="space-y-1.5">
+            <div className="h-4 w-4/5 animate-pulse rounded bg-[#eeeae3]" />
+            <div className="h-4 w-3/5 animate-pulse rounded bg-[#eeeae3]" />
+          </div>
+          <div className="h-7 animate-pulse rounded bg-[#f0ede7]" />
+          <div className="grid grid-cols-2 gap-3 border-t border-[#ece7df] pt-2">
+            <div>
+              <div className="mb-1.5 h-2.5 w-3/4 animate-pulse rounded bg-[#f0ede7]" />
+              <div className="h-5 w-full animate-pulse rounded bg-[#eeeae3]" />
+            </div>
+            <div className="flex flex-col items-end">
+              <div className="mb-1.5 h-2.5 w-3/4 animate-pulse rounded bg-[#f0ede7]" />
+              <div className="h-5 w-full animate-pulse rounded bg-[#eeeae3]" />
+            </div>
+          </div>
+          <div className="h-11 animate-pulse rounded-[9px] bg-[#f7f2e8]" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
 // PROPERTY IMAGE
 // ============================================================
 
-function TrendingPropertyImage({ src, alt }) {
+function TrendingPropertyImage({ image, title }) {
   const [imageFailed, setImageFailed] = useState(false);
 
-  const optimizedSrc = useMemo(
-    () => optimizeCloudinaryImage(src, 800),
-    [src]
+  const optimizedImage = useMemo(
+    () => optimizeCloudinaryImage(image, 800),
+    [image]
   );
 
   useEffect(() => {
     setImageFailed(false);
-  }, [optimizedSrc]);
+  }, [optimizedImage]);
 
-  if (!optimizedSrc || imageFailed) {
+  if (!optimizedImage || imageFailed) {
     return (
       <div className="flex h-full items-center justify-center text-sm text-black/45">
         Property image coming soon
@@ -167,13 +286,14 @@ function TrendingPropertyImage({ src, alt }) {
 
   return (
     <img
-      src={optimizedSrc}
-      alt={alt}
+      src={optimizedImage}
+      alt={title}
       width="800"
       height="520"
       loading="lazy"
       decoding="async"
       fetchPriority="low"
+      draggable="false"
       onError={() => setImageFailed(true)}
       className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
     />
@@ -181,68 +301,40 @@ function TrendingPropertyImage({ src, alt }) {
 }
 
 // ============================================================
-// SKELETON
-// ============================================================
-
-function TrendingSkeleton() {
-  return (
-    <div
-      aria-hidden="true"
-      className="min-w-0 flex-[0_0_100%] pl-2 md:flex-[0_0_50%] xl:flex-[0_0_33.3333%]"
-    >
-      <div className="h-full overflow-hidden rounded-[22px] border border-white/10 bg-white">
-        <div className="h-[155px] animate-pulse bg-[#eae5dc]" />
-
-        <div className="h-[2px] bg-[#d4af68]" />
-
-        <div className="space-y-2.5 p-4">
-          <div className="h-5 w-4/5 animate-pulse rounded bg-[#eeeae3]" />
-          <div className="h-4 w-3/5 animate-pulse rounded bg-[#f0ede7]" />
-          <div className="mt-2 border-t border-[#ece7df] pt-2.5">
-            <div className="mb-2 h-3 w-1/3 animate-pulse rounded bg-[#f0ede7]" />
-            <div className="h-6 w-1/2 animate-pulse rounded bg-[#eeeae3]" />
-          </div>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <div className="h-12 animate-pulse rounded-[10px] bg-[#eaf0eb]" />
-            <div className="h-12 animate-pulse rounded-[10px] bg-[#f5efdf]" />
-          </div>
-          <div className="h-12 animate-pulse rounded-[10px] bg-[#f7f2e8]" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ============================================================
-// TRENDING PROPERTY CARD
+// TRENDING PROPERTY CARD — matches the Recommended cards
 // ============================================================
 
 function TrendingPropertyCard({ item }) {
   const title = item?.coreDetails?.title || "Trending Property";
-  const image = item?.media?.heroImageUrl;
+  const startingSize = getUnitTypeLabel(item);
+  const startingPrice = getPrice(item);
   const developer = getDeveloperInfo(item);
-  const configuration = item?.unitConfigurations?.[0] || {};
+  const image = item?.media?.heroImageUrl;
   const status = String(item?.keyMetrics?.status || "").trim();
-  const unitType = String(configuration?.unitType || "").trim();
-  const bedrooms = String(configuration?.bedrooms || "").trim();
-  const bhkLabel = /bhk/i.test(unitType)
-    ? unitType
-    : bedrooms
-      ? `${bedrooms} BHK`
-      : unitType;
   const propertyHref = item?.slug ? `/${item.slug}` : "/properties";
   const [modalMode, setModalMode] = useState(null);
+  const [failedLogo, setFailedLogo] = useState(null);
 
   return (
-    <div className="block min-w-0 flex-[0_0_100%] pl-2 md:flex-[0_0_50%] xl:flex-[0_0_33.3333%]">
-      <article className="group flex h-full flex-col overflow-hidden rounded-[22px] border border-[#e8e1d5] bg-white shadow-[0_8px_28px_rgba(25,35,27,0.055)] transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-[#d8c69f] hover:shadow-[0_20px_46px_rgba(25,35,27,0.12)]">
-        <div className="relative h-[155px] shrink-0 overflow-hidden bg-[#eee9df]">
-          <TrendingPropertyImage src={image} alt={title} />
+    <div className="block min-w-0 flex-[0_0_100%] pl-3 md:flex-[0_0_50%] xl:flex-[0_0_33.3333%]">
+      <article className="group relative isolate flex h-full min-w-0 flex-col overflow-hidden rounded-[18px] border border-[#e8e1d5] bg-white transition-colors duration-200 hover:border-[#c9a86a]">
+        {/* Real link covers the card. The brochure button is a separate sibling
+            above it, so keyboard navigation and carousel dragging remain intact. */}
+        <Link
+          href={propertyHref}
+          prefetch={false}
+          aria-label={`View property: ${title}`}
+          className="absolute inset-0 z-[15] rounded-[18px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#b68b3e]"
+        >
+          <span className="sr-only">View property: {title}</span>
+        </Link>
+        <div className="relative h-[152px] shrink-0 overflow-hidden bg-[#eee9df]">
+          <TrendingPropertyImage image={image} title={title} />
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
 
-          {developer.logo && (
+          {developer.logo && developer.logo !== failedLogo && (
             <div
-              className="absolute left-3 top-3 z-10 flex h-[42px] min-w-[68px] max-w-[min(160px,calc(100%-24px))] items-center justify-center rounded-[10px] border border-[#E8E2D7] bg-white/95 px-2.5 py-2 shadow-[0_5px_16px_rgba(0,0,0,0.14)] backdrop-blur-md"
+              className="absolute left-2.5 top-2.5 z-10 flex h-[34px] min-w-[54px] max-w-[min(114px,42%)] items-center justify-center rounded-[8px] border border-[#E8E2D7] bg-white/95 px-2 py-1.5 shadow-sm backdrop-blur-md"
               aria-label={developer.name ? `Developer: ${developer.name}` : "Developer logo"}
               title={developer.name || "Developer"}
               data-developer-logo-badge
@@ -253,73 +345,62 @@ function TrendingPropertyCard({ item }) {
                 loading="lazy"
                 decoding="async"
                 draggable="false"
-                onError={(event) => event.currentTarget.closest("[data-developer-logo-badge]")?.remove()}
-                className="max-h-[26px] max-w-[120px] object-contain"
+                onError={() => setFailedLogo(developer.logo)}
+                className="max-h-[22px] max-w-full object-contain"
               />
             </div>
           )}
 
           {status && (
-            <span className="absolute right-3 top-3 z-10 inline-flex max-w-[58%] items-center gap-1.5 rounded-full bg-[#202724]/90 px-3 py-1.5 text-[10px] font-bold text-white shadow-md backdrop-blur-sm">
+            <span className="absolute right-2.5 top-2.5 z-10 inline-flex max-w-[51%] items-center gap-1 rounded-full bg-[#202724]/90 px-2 py-1 text-[9px] font-semibold text-white shadow-sm backdrop-blur-sm">
               <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#e2b953]" />
               <span className="truncate">{status}</span>
             </span>
           )}
 
-          {bhkLabel && (
-            <span className="absolute bottom-3 left-3 z-10 rounded-full bg-gradient-to-r from-[#d7a943] to-[#edc76b] px-3 py-1.5 text-[10px] font-extrabold text-white shadow-md">
-              {bhkLabel}
-            </span>
-          )}
         </div>
 
         <div className="h-[2px] shrink-0 bg-gradient-to-r from-[#c9a64b] via-[#e3c97d] to-[#c9a64b]" />
 
-        <div className="flex flex-1 flex-col p-4">
-          <h3 className="h-[48px] shrink-0 overflow-hidden line-clamp-2 font-heading text-[19px] leading-[1.2] tracking-[-0.3px] text-[#171717] xl:text-[20px]">
+        <div className="flex min-w-0 flex-1 flex-col p-3.5">
+          <h3 title={title} className="h-[46px] shrink-0 overflow-hidden line-clamp-2 font-heading text-[18px] leading-[1.24] tracking-[-0.25px] text-[#172019] sm:text-[18.5px]">
             {title}
           </h3>
 
-          <div className="mt-2 flex h-[34px] shrink-0 items-start gap-2 text-black/60">
-            <MapPin size={14} className="mt-[2px] shrink-0 text-[#c99a3e]" />
-            <span className="line-clamp-2 text-[12px] leading-snug">
+          <div className="mt-1.5 flex h-[30px] shrink-0 items-start gap-1.5 text-black/60">
+            <MapPin size={13} className="mt-[2px] shrink-0 text-[#c99a3e]" />
+            <span className="line-clamp-2 text-[11px] leading-[1.35]">
               {getLocationName(item)}
             </span>
           </div>
 
           <div className="mt-2 border-t border-[#ece7df]" />
 
-          <div className="mt-2 h-[50px] shrink-0">
-  <p className="mb-1 text-[10px] uppercase tracking-[1px] text-black/45">
-              {item?.coreDetails?.priceOnRequest ? "Price" : "Starting from"}
-            </p>
-            <p className="text-[20px] font-bold leading-tight tracking-[-0.4px] text-[#a77c2c]">
-              {getPrice(item)}
-            </p>
-          </div>
+          <div className="mt-2 grid min-h-[41px] shrink-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-start gap-2">
+            <div className="min-w-0">
+              <p className="mb-1 text-[9px] font-medium uppercase tracking-[0.65px] text-black/45">
+                Starting Sizes
+              </p>
+              <p title={startingSize} className="text-[15px] font-semibold leading-tight tracking-[-0.25px] text-[#173b2b] break-words sm:text-[16px]">
+                {startingSize}
+              </p>
+            </div>
 
-          <div className="mt-3 grid shrink-0 grid-cols-2 gap-2">
-            <Link
-              href={propertyHref}
-              prefetch={false}
-              aria-label={`View property: ${title}`}
-              className="inline-flex h-12 min-w-0 shrink-0 items-center justify-center gap-1 rounded-[10px] border border-[#d5e9dc] bg-[#eaf5ee] px-2 text-center text-[11px] font-extrabold leading-none text-[#176b3b] transition hover:bg-[#dff0e5] sm:px-3 sm:text-sm"
-            >
-              View Property <ArrowRight size={13} />
-            </Link>
-            <button
-              type="button"
-              onClick={() => setModalMode("enquiry")}
-              className="inline-flex h-12 min-w-0 shrink-0 appearance-none items-center justify-center rounded-[10px] border border-[#f0dfb8] bg-[#fff5df] px-2 text-center text-[11px] font-extrabold leading-none text-[#8d671d] transition hover:bg-[#fcecc8] sm:px-3 sm:text-sm"
-            >
-              Enquire Now
-            </button>
+            <div className="min-w-0 text-right">
+              <p className="mb-1 text-[9px] font-medium uppercase tracking-[0.65px] text-black/45">
+                Starting Price
+              </p>
+              <p title={startingPrice} className="text-[17px] font-bold leading-tight tracking-[-0.3px] text-[#a77c2c] break-words sm:text-[18px]">
+                {startingPrice}
+              </p>
+            </div>
           </div>
 
           <button
             type="button"
             onClick={() => setModalMode("brochure")}
-            className="mt-2 inline-flex h-12 w-full shrink-0 appearance-none items-center justify-center gap-1.5 rounded-[10px] border border-[#d9bd78] bg-white px-3 text-xs font-extrabold leading-none text-[#8d671d] transition hover:bg-[#fffaf0] sm:text-sm"
+            aria-label={`Download brochure for ${title}`}
+            className="relative z-20 mt-2.5 inline-flex h-11 w-full shrink-0 appearance-none items-center justify-center gap-1.5 rounded-[9px] border border-[#d9bd78] bg-white px-2.5 text-[11px] font-semibold leading-none text-[#8d671d] transition-colors hover:bg-[#fffaf0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b68b3e]"
           >
             <Download size={14} /> Download Brochure
           </button>
@@ -340,300 +421,6 @@ function TrendingPropertyCard({ item }) {
 }
 
 
-// ============================================================
-// PROPERTY CARD LEAD MODAL
-// Visual treatment and lead payload follow PropertyPreview.jsx.
-// ============================================================
-
-function PropertyCardLeadModal({ item, mode, source, onClose }) {
-  const [leadName, setLeadName] = useState("");
-  const [leadPhone, setLeadPhone] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
-  const [error, setError] = useState("");
-
-  const propertyTitle = item?.coreDetails?.title || "Property";
-  const brochureUrl = item?.gatedContent?.brochurePdfUrl || "";
-  const isBrochure = mode === "brochure";
-
-  useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    const handleKeyDown = (event) => {
-      if (event.key === "Escape" && !submitting) onClose();
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [onClose, submitting]);
-
-  const handleLeadSubmit = async (event) => {
-    event.preventDefault();
-    setError("");
-
-    const cleanName = leadName.trim();
-    const cleanPhone = leadPhone.replace(/\D/g, "").slice(0, 10);
-
-    if (!cleanName) {
-      setError("Please enter your full name.");
-      return;
-    }
-
-    if (cleanPhone.length !== 10) {
-      setError("Please enter a valid 10-digit mobile number.");
-      return;
-    }
-
-    try {
-      setSubmitting(true);
-
-      const response = await fetch("/api/leads", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: cleanName,
-          phone: cleanPhone,
-          property: propertyTitle,
-          source: source || "Homepage Property Card",
-          leadType: "Property Enquiry",
-        }),
-      });
-
-      const result = await response.json().catch(() => ({}));
-
-      if (!response.ok || result?.success === false) {
-        throw new Error(
-          result?.message || "Failed to submit your request. Please try again."
-        );
-      }
-
-      setSubmitted(true);
-    } catch (submitError) {
-      console.error("PROPERTY CARD LEAD ERROR:", submitError);
-      setError(
-        submitError?.message || "Something went wrong. Please try again."
-      );
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  return (
-    <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center px-4 py-5"
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !submitting) onClose();
-      }}
-    >
-      <div className="absolute inset-0 bg-black/65 backdrop-blur-sm" />
-
-      {!submitted ? (
-        <section
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="property-card-modal-title"
-          className="relative max-h-[92vh] w-[92%] max-w-md overflow-y-auto rounded-[24px] border border-white/10 bg-[rgba(7,10,10,0.94)] shadow-[0_20px_80px_rgba(0,0,0,0.55)] backdrop-blur-3xl"
-        >
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(201,166,75,0.16),transparent_28%),radial-gradient(circle_at_bottom_right,rgba(201,166,75,0.10),transparent_30%)]" />
-          <div className="pointer-events-none absolute inset-0 rounded-[24px] border border-white/5" />
-
-          <div className="relative z-10 border-b border-white/10 px-6 pb-5 pt-6">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={submitting}
-              aria-label="Close form"
-              className="absolute right-5 top-5 flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white/70 transition hover:bg-white/10 hover:text-white disabled:opacity-40"
-            >
-              <X size={15} />
-            </button>
-
-            <div className="mb-4 flex items-center gap-3">
-              <div className="h-px w-10 bg-[#d8b46b]" />
-              <p className="text-[10px] font-semibold uppercase tracking-[3px] text-[#d8b46b]">
-                Private Access
-              </p>
-            </div>
-
-            <h2
-              id="property-card-modal-title"
-              className="pr-8 text-[32px] font-normal leading-[1.05] tracking-[-1px] text-white sm:text-[34px]"
-              style={{ fontFamily: "Georgia, Times New Roman, serif" }}
-            >
-              {isBrochure ? (
-                <>Download<br />Brochure</>
-              ) : (
-                <>Enquire<br />Now</>
-              )}
-            </h2>
-
-            <p className="mt-4 max-w-[320px] text-[13px] leading-[1.8] text-white/60">
-              {isBrochure
-                ? "Get access to pricing, floor plans, payment details and exclusive inventory."
-                : "Share your details and our property advisor will contact you shortly."}
-            </p>
-            <p className="mt-2 line-clamp-2 text-xs font-semibold text-[#d8b46b]">
-              {propertyTitle}
-            </p>
-          </div>
-
-          <form onSubmit={handleLeadSubmit} className="relative z-10 space-y-5 px-6 py-6">
-            <div>
-              <label
-                htmlFor="property-card-lead-name"
-                className="mb-2 block text-[10px] font-semibold uppercase tracking-[2px] text-[#d8b46b]"
-                style={{ fontFamily: "Inter, sans-serif" }}
-              >
-                Full Name
-              </label>
-              <input
-                id="property-card-lead-name"
-                type="text"
-                value={leadName}
-                onChange={(event) => setLeadName(event.target.value)}
-                placeholder="Enter your full name"
-                autoComplete="name"
-                maxLength={100}
-                required
-                className="h-[52px] w-full rounded-[12px] border border-white/10 bg-white/5 px-4 text-sm text-white outline-none transition placeholder:text-white/30 focus:border-[#d8b46b] focus:bg-white/[0.07]"
-                style={{ fontFamily: "Inter, sans-serif" }}
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="property-card-lead-phone"
-                className="mb-2 block text-[10px] font-semibold uppercase tracking-[2px] text-[#d8b46b]"
-                style={{ fontFamily: "Inter, sans-serif" }}
-              >
-                Mobile Number
-              </label>
-              <div className="flex h-[52px] overflow-hidden rounded-[12px] border border-white/10 bg-white/5 transition focus-within:border-[#d8b46b]">
-                <div className="flex h-full items-center border-r border-white/10 px-4 text-sm text-white/70">
-                  🇮🇳 +91
-                </div>
-                <input
-                  id="property-card-lead-phone"
-                  type="tel"
-                  value={leadPhone}
-                  onChange={(event) =>
-                    setLeadPhone(event.target.value.replace(/\D/g, "").slice(0, 10))
-                  }
-                  placeholder="Enter mobile number"
-                  autoComplete="tel-national"
-                  inputMode="numeric"
-                  maxLength={10}
-                  required
-                  className="h-full min-w-0 flex-1 bg-transparent px-4 text-sm text-white outline-none placeholder:text-white/30"
-                  style={{ fontFamily: "Inter, sans-serif" }}
-                />
-              </div>
-            </div>
-
-            {error && (
-              <p role="alert" className="rounded-lg border border-rose-400/20 bg-rose-500/10 px-3 py-2 text-xs leading-5 text-rose-200">
-                {error}
-              </p>
-            )}
-
-            <button
-              type="submit"
-              disabled={submitting}
-              className="group relative flex h-[52px] w-full items-center justify-center overflow-hidden rounded-[12px] bg-[#c9a64b] px-4 text-[10px] font-semibold uppercase tracking-[2px] text-[#111] shadow-[0_10px_30px_rgba(201,166,75,0.28)] transition duration-300 hover:brightness-110 disabled:cursor-wait disabled:opacity-60"
-              style={{ fontFamily: "Inter, sans-serif" }}
-            >
-              <span className="absolute inset-0 bg-white/10 opacity-0 transition group-hover:opacity-100" />
-              <span className="relative flex items-center justify-center gap-2">
-                {submitting
-                  ? "Processing..."
-                  : isBrochure
-                    ? "Download Brochure →"
-                    : "Submit Enquiry →"}
-              </span>
-            </button>
-
-            <p className="pt-1 text-center text-[11px] tracking-[0.5px] text-white/40">
-              Your information remains completely private.
-            </p>
-          </form>
-        </section>
-      ) : (
-        <section
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="property-card-success-title"
-          className="relative max-h-[92vh] w-full max-w-md overflow-y-auto rounded-3xl bg-white px-6 py-8 text-center shadow-2xl sm:px-8 sm:py-10"
-        >
-          <button
-            type="button"
-            onClick={onClose}
-            className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
-            aria-label="Close success message"
-          >
-            <X size={17} />
-          </button>
-
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#f8f1df]">
-            <CheckCircle2 size={29} className="text-[#c89b4f]" />
-          </div>
-
-          <h2
-            id="property-card-success-title"
-            className="mt-6 text-2xl font-semibold text-[#111] sm:text-3xl"
-            style={{ fontFamily: "Georgia, serif" }}
-          >
-            Thank You!
-          </h2>
-
-          <p className="mx-auto mt-4 max-w-sm text-sm leading-6 text-gray-600">
-            Your enquiry has been received successfully.
-          </p>
-          <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-gray-500">
-            {isBrochure
-              ? brochureUrl
-                ? "Your brochure request is confirmed. You can access the brochure below."
-                : "Our property executive will contact you and share the brochure shortly."
-              : "One of our property executives will contact you shortly to assist you with this property."}
-          </p>
-
-          <div className="mt-5 rounded-2xl border border-[#eadfca] bg-[#faf8f3] px-4 py-3">
-            <p className="text-xs uppercase tracking-wider text-gray-400">
-              Enquiry For
-            </p>
-            <p className="mt-1 text-sm font-semibold text-[#222]">
-              {propertyTitle}
-            </p>
-          </div>
-
-          {isBrochure && brochureUrl && (
-            <a
-              href={brochureUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#0f3b2e] px-4 text-sm font-semibold text-white transition hover:bg-[#145240]"
-            >
-              <Download size={17} />
-              Open / Download Brochure
-            </a>
-          )}
-
-          <button
-            type="button"
-            onClick={onClose}
-            className="mt-5 w-full rounded-xl bg-[#c89b4f] px-6 py-3.5 text-sm font-semibold text-[#111] transition hover:bg-[#b88b40] active:scale-[0.98]"
-          >
-            Continue Exploring
-          </button>
-        </section>
-      )}
-    </div>
-  );
-}
 export default function TrendingProjects() {
   const [trendingProperties, setTrendingProperties] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -817,7 +604,7 @@ export default function TrendingProjects() {
               className="min-w-0 max-w-[900px] overflow-hidden"
               ref={emblaRef}
             >
-              <div className="-ml-2 flex">
+              <div className="-ml-3 flex">
                 {loading &&
                   Array.from({ length: 3 }, (_, index) => (
                     <TrendingSkeleton key={`skeleton-${index}`} />
